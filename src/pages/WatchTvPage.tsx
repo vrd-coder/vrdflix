@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { getFullDetails } from '../lib/tmdb'
+import { saveProgress } from '../lib/storage'
+import type { TmdbItem } from '../lib/tmdb'
+
+export default function WatchTvPage() {
+  const { id, season, episode } = useParams<{
+    id: string
+    season: string
+    episode: string
+  }>()
+
+  const [show, setShow] = useState<TmdbItem | null>(null)
+
+  const numId = Number(id)
+
+  const currentSeason = Number(season) || 1
+  const currentEpisode = Number(episode) || 1
+
+  const embedUrl = `https://www.vidking.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=e50914&autoPlay=true&nextEpisode=true&episodeSelector=true`
+
+  useEffect(() => {
+    if (!id) return
+
+    getFullDetails(numId, 'tv')
+      .then(s => {
+        setShow(s)
+      })
+      .catch(() => {})
+  }, [id])
+
+  useEffect(() => {
+    if (!show) return
+
+    const handler = (event: MessageEvent) => {
+      if (typeof event.data !== 'string') return
+
+      try {
+        const msg = JSON.parse(event.data)
+
+        if (msg?.type === 'PLAYER_EVENT' && msg.data) {
+          const {
+            event: evType,
+            currentTime,
+            duration,
+            progress
+          } = msg.data
+
+          if (
+            (evType === 'timeupdate' ||
+              evType === 'pause' ||
+              evType === 'ended') &&
+            duration > 0
+          ) {
+            saveProgress({
+              id: numId,
+              mediaType: 'tv',
+              title: show.title,
+              poster: show.poster,
+              backdrop: show.backdrop,
+              progress: Math.round(progress || 0),
+              timestamp: currentTime || 0,
+              duration,
+              season: currentSeason,
+              episode: currentEpisode
+            })
+          }
+        }
+      } catch {}
+    }
+
+    window.addEventListener('message', handler)
+
+    return () =>
+      window.removeEventListener('message', handler)
+  }, [show, numId, currentSeason, currentEpisode])
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100vw',
+        height: '100vh',
+        background: '#000',
+        overflow: 'hidden',
+        zIndex: 9999
+      }}
+    >
+      <iframe
+        src={embedUrl}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          border: 'none',
+          background: '#000'
+        }}
+        allowFullScreen
+        allow="autoplay; fullscreen; picture-in-picture"
+        title={show?.title || 'TV Show'}
+      />
+    </div>
+  )
+}

@@ -1,0 +1,106 @@
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { getFullDetails } from '../lib/tmdb'
+import { getProgress, saveProgress } from '../lib/storage'
+import type { TmdbItem } from '../lib/tmdb'
+
+export default function WatchMoviePage() {
+  const { id } = useParams<{ id: string }>()
+
+  const [movie, setMovie] = useState<TmdbItem | null>(null)
+
+  const numId = Number(id)
+
+  const savedProgress = getProgress(numId, 'movie')
+
+  const startSec = savedProgress
+    ? Math.floor(savedProgress.timestamp)
+    : 0
+
+  const embedUrl = `https://www.vidking.net/embed/movie/${id}?color=e50914&autoPlay=true${
+    startSec > 0 ? `&progress=${startSec}` : ''
+  }`
+
+  useEffect(() => {
+    if (!id) return
+
+    getFullDetails(numId, 'movie')
+      .then(m => {
+        setMovie(m)
+      })
+      .catch(() => {})
+  }, [id])
+
+  useEffect(() => {
+    if (!movie) return
+
+    const handler = (event: MessageEvent) => {
+      if (typeof event.data !== 'string') return
+
+      try {
+        const msg = JSON.parse(event.data)
+
+        if (msg?.type === 'PLAYER_EVENT' && msg.data) {
+          const {
+            event: evType,
+            currentTime,
+            duration,
+            progress
+          } = msg.data
+
+          if (
+            (evType === 'timeupdate' ||
+              evType === 'pause' ||
+              evType === 'ended') &&
+            duration > 0
+          ) {
+            saveProgress({
+              id: numId,
+              mediaType: 'movie',
+              title: movie.title,
+              poster: movie.poster,
+              backdrop: movie.backdrop,
+              progress: Math.round(progress || 0),
+              timestamp: currentTime || 0,
+              duration
+            })
+          }
+        }
+      } catch {}
+    }
+
+    window.addEventListener('message', handler)
+
+    return () =>
+      window.removeEventListener('message', handler)
+  }, [movie, numId])
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100vw',
+        height: '100vh',
+        background: '#000',
+        overflow: 'hidden',
+        zIndex: 9999
+      }}
+    >
+      <iframe
+        src={embedUrl}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          border: 'none',
+          background: '#000'
+        }}
+        allowFullScreen
+        allow="autoplay; fullscreen; picture-in-picture"
+        title={movie?.title || 'Movie'}
+      />
+    </div>
+  )
+}

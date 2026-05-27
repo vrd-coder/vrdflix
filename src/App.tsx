@@ -1,0 +1,120 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+
+import HomePage from './pages/HomePage'
+import WatchMoviePage from './pages/WatchMoviePage'
+import WatchTvPage from './pages/WatchTvPage'
+import MyListPage from './pages/MyListPage'
+import ProfilePage from './pages/ProfilePage'
+
+import MoviesPage from './pages/MoviesPage'
+import TvShowsPage from './pages/TvShowsPage'
+import PwaInstallPrompt from './components/PwaInstallPrompt'
+import FaqPage from './pages/FaqPage'
+import PricingPage from './pages/PricingPage'
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
+import TermsOfUsePage from './pages/TermsOfUsePage'
+
+export default function App() {
+  return (
+    <BrowserRouter>
+    <PwaInstallPrompt />
+
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+
+        <Route
+          path="/movies"
+          element={<MoviesPage />}
+        />
+
+        <Route
+          path="/tv-shows"
+          element={<TvShowsPage />}
+        />
+
+        <Route
+          path="/watch/movie/:id"
+          element={<WatchMoviePage />}
+        />
+
+        <Route
+          path="/watch/tv/:id/:season/:episode"
+          element={<WatchTvPage />}
+        />
+
+        <Route
+          path="/my-list"
+          element={<MyListPage />}
+        />
+
+        <Route
+          path="/profile"
+          element={<ProfilePage />}
+        />
+
+        <Route path="/faq" element={<FaqPage />} />
+
+<Route
+  path="/pricing"
+  element={<PricingPage />}
+/>
+
+<Route
+  path="/privacy-policy"
+  element={<PrivacyPolicyPage />}
+/>
+
+<Route
+  path="/terms-of-use"
+  element={<TermsOfUsePage />}
+/>
+
+        <Route
+          path="*"
+          element={<NotFound />}
+        />
+      </Routes>
+    </BrowserRouter>
+  )
+}
+
+function NotFound() {
+  return (
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'column',
+        gap: '1rem'
+      }}
+    >
+      <div
+        style={{
+          fontFamily: "'Bebas Neue'",
+          fontSize: '8rem',
+          color: 'var(--red)',
+          lineHeight: 1
+        }}
+      >
+        404
+      </div>
+
+      <p style={{ color: 'var(--fg2)' }}>
+        This page doesn't exist
+      </p>
+
+      <a
+        href="/"
+        style={{
+          color: 'var(--red)',
+          textDecoration: 'none',
+          fontWeight: 600
+        }}
+      >
+        ← Back to Home
+      </a>
+    </div>
+  )
+}
