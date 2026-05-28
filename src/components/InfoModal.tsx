@@ -1,181 +1,339 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { X, Play, Plus, Check, ThumbsUp, Star, Clock } from 'lucide-react'
-import { getFullDetails } from '../lib/tmdb'
+import {
+  Check,
+  ChevronDown,
+  ListVideo,
+  Play,
+  Plus,
+  Search,
+  ArrowDownAZ,
+  ArrowUpAZ,
+  Star,
+  User,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
+import { getFullDetails, getSeasonDetails, getTrailerKey } from '../lib/tmdb'
 import { toggleWatchlist, isInWatchlist } from '../lib/storage'
-import type { TmdbItem } from '../lib/tmdb'
+import type { TmdbEpisode, TmdbItem } from '../lib/tmdb'
 
 interface Props { id: number; type: 'movie' | 'tv'; onClose: () => void }
+
+const cleanMeta = (meta?: string) =>
+  meta?.replace('★ ', '').replace('â˜… ', '').replace('Ã¢Ëœâ€¦ ', '') || ''
 
 export default function InfoModal({ id, type, onClose }: Props) {
   const [item, setItem] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [inList, setInList] = useState(false)
-  const [playTrailer, setPlayTrailer] = useState(false)
+  const [muted, setMuted] = useState(true)
+  const [selectedSeason, setSelectedSeason] = useState(1)
+  const [episodes, setEpisodes] = useState<TmdbEpisode[]>([])
+  const [episodeSearch, setEpisodeSearch] = useState('')
+  const [sortAsc, setSortAsc] = useState(true)
+  const [hoveredSimilarId, setHoveredSimilarId] = useState<number | null>(null)
+  const [similarTrailers, setSimilarTrailers] = useState<Record<string, string>>({})
   const navigate = useNavigate()
   const scrollRef = useRef<HTMLDivElement>(null)
+  const episodesRef = useRef<HTMLDivElement>(null)
+  const similarRef = useRef<HTMLDivElement>(null)
+  const trailerFrameRef = useRef<HTMLIFrameElement>(null)
 
   useEffect(() => {
     setLoading(true)
+    setEpisodes([])
+    setEpisodeSearch('')
     getFullDetails(id, type).then(d => {
       setItem(d)
       setInList(isInWatchlist(d.id, d.mediaType))
+      const firstSeason = d.seasons?.[0]?.season || 1
+      setSelectedSeason(firstSeason)
       setLoading(false)
+      scrollRef.current?.scrollTo({ top: 0 })
     }).catch(() => setLoading(false))
   }, [id, type])
+
+  useEffect(() => {
+    if (type !== 'tv' || !item?.seasons?.length) return
+    getSeasonDetails(id, selectedSeason)
+      .then(setEpisodes)
+      .catch(() => setEpisodes([]))
+  }, [id, item, selectedSeason, type])
 
   useEffect(() => {
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = '' }
   }, [])
 
+  const filteredEpisodes = useMemo(() => {
+    const q = episodeSearch.trim().toLowerCase()
+    const filtered = q
+      ? episodes.filter(e =>
+        e.title.toLowerCase().includes(q) ||
+        e.overview.toLowerCase().includes(q) ||
+        String(e.episode).includes(q)
+      )
+      : episodes
+
+    return [...filtered].sort((a, b) => sortAsc ? a.episode - b.episode : b.episode - a.episode)
+  }, [episodeSearch, episodes, sortAsc])
+
   const handlePlay = () => {
     onClose()
     if (type === 'movie') navigate(`/watch/movie/${id}`)
-    else navigate(`/watch/tv/${id}/1/1`)
+    else navigate(`/watch/tv/${id}/${selectedSeason}/1`)
   }
+
+  const handleEpisodePlay = (episode: number) => {
+    onClose()
+    navigate(`/watch/tv/${id}/${selectedSeason}/${episode}`)
+  }
+
   const handleToggleList = () => {
     if (!item) return
     const added = toggleWatchlist(item)
     setInList(added)
   }
 
-  return (
-    <div onClick={e => { if (e.target === e.currentTarget) onClose() }}
-      style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', overflowY: 'auto', padding: '2rem 1rem' }}>
-      <div ref={scrollRef} className="fade-up"
-        style={{ width: '100%', maxWidth: 860, background: '#181818', borderRadius: 12, overflow: 'hidden', position: 'relative', boxShadow: '0 0 0 1px var(--border), 0 32px 100px rgba(0,0,0,0.9)' }}>
+  const handleToggleMute = () => {
+    const nextMuted = !muted
+    setMuted(nextMuted)
+    trailerFrameRef.current?.contentWindow?.postMessage(
+      JSON.stringify({
+        event: 'command',
+        func: nextMuted ? 'mute' : 'unMute',
+        args: [],
+      }),
+      '*'
+    )
+  }
 
-        {/* Close */}
-        <button onClick={onClose}
-          style={{ position: 'absolute', top: 12, right: 12, zIndex: 10, background: '#181818', border: 'none', color: 'var(--fg)', cursor: 'pointer', width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.5)' }}>
-          <X size={18} />
+  const handleSimilarHover = (similar: TmdbItem) => {
+    setHoveredSimilarId(similar.id)
+    const cacheKey = `${similar.mediaType}-${similar.id}`
+    if (similarTrailers[cacheKey] !== undefined) return
+    getTrailerKey(similar.id, similar.mediaType)
+      .then(key => {
+        setSimilarTrailers(prev => ({ ...prev, [cacheKey]: key }))
+      })
+      .catch(() => {
+        setSimilarTrailers(prev => ({ ...prev, [cacheKey]: '' }))
+      })
+  }
+
+  const handleSimilarClick = (similar: TmdbItem) => {
+    const isTouchPreview = window.matchMedia('(hover: none)').matches
+    if (isTouchPreview && hoveredSimilarId !== similar.id) {
+      handleSimilarHover(similar)
+      return
+    }
+    onClose()
+    navigate(similar.mediaType === 'movie' ? `/watch/movie/${similar.id}` : `/watch/tv/${similar.id}/1/1`)
+  }
+
+  return (
+    <div className="info-modal-shell" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div ref={scrollRef} className="info-modal fade-up">
+        <button onClick={onClose} className="info-icon-btn info-close-btn" aria-label="Close">
+          <X size={21} />
         </button>
 
+        {!loading && item?.trailerKey && (
+          <button
+            onClick={handleToggleMute}
+            className="info-icon-btn info-volume-btn"
+            aria-label={muted ? 'Unmute trailer' : 'Mute trailer'}
+          >
+            {muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
+          </button>
+        )}
+
         {loading ? (
-          <div style={{ height: 480 }}>
-            <div className="shimmer" style={{ height: 340, width: '100%' }} />
-            <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <div className="shimmer" style={{ height: 36, width: 280, borderRadius: 6 }} />
-              <div className="shimmer" style={{ height: 16, width: '90%', borderRadius: 4 }} />
+          <div className="info-loading">
+            <div className="shimmer info-loading-hero" />
+            <div className="info-loading-body">
+              <div className="shimmer" style={{ height: 46, width: 300, borderRadius: 6 }} />
               <div className="shimmer" style={{ height: 16, width: '70%', borderRadius: 4 }} />
+              <div className="shimmer" style={{ height: 16, width: '55%', borderRadius: 4 }} />
             </div>
           </div>
         ) : item && (
           <>
-            {/* Hero banner */}
-            <div style={{ position: 'relative', aspectRatio: '16/7', background: '#000' }}>
-              {playTrailer && item.trailerKey ? (
-                <iframe
-                  src={`https://www.youtube.com/embed/${item.trailerKey}?autoplay=1&mute=0`}
-                  style={{ width: '100%', height: '100%', border: 'none' }}
-                  allow="autoplay; fullscreen"
-                />
+            <section className="info-hero">
+              {item.trailerKey ? (
+                <div className="info-trailer-frame-wrap">
+                  <iframe
+                    ref={trailerFrameRef}
+                    key={item.trailerKey}
+                    src={`https://www.youtube-nocookie.com/embed/${item.trailerKey}?autoplay=1&mute=1&start=5&controls=0&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=${item.trailerKey}&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1&vq=hd1080`}
+                    title={`${item.title} trailer`}
+                    className="info-trailer-frame"
+                    allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                  />
+                </div>
               ) : (
-                <img src={item.backdrop || item.poster} alt={item.title}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%' }} />
+                <img src={item.backdrop || item.poster} alt={item.title} className="info-hero-image" />
               )}
-              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, #181818 0%, rgba(24,24,24,0.4) 50%, transparent 100%)' }} />
 
-              {/* Title overlay */}
-              <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '1.5rem 2rem 1rem' }}>
-                <h1 style={{ fontFamily: "'Bebas Neue'", fontSize: 'clamp(2.5rem, 5vw, 4rem)', letterSpacing: '0.04em', lineHeight: 0.95, marginBottom: '1rem', textShadow: '0 4px 24px rgba(0,0,0,0.8)' }}>
-                  {item.title}
-                </h1>
-                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                  <button onClick={handlePlay}
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--fg)', color: 'var(--bg)', border: 'none', borderRadius: 6, padding: '0.55rem 1.25rem', fontFamily: "'Outfit'", fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}>
-                    <Play size={16} style={{ fill: 'currentColor' }} /> Play
+              <div className="info-hero-shade" />
+              <div className="info-hero-bottom-shade" />
+
+              <div className="info-hero-content">
+                {item.logo ? (
+                  <img src={item.logo} alt={item.title} className="info-title-logo" />
+                ) : (
+                  <h1>{item.title}</h1>
+                )}
+
+                <div className="info-meta-row">
+                  {item.meta && <span className="info-score"><Star size={14} fill="currentColor" /> {cleanMeta(item.meta)}</span>}
+                  {item.year > 0 && <span>{item.year}</span>}
+                  {item.genres?.slice(0, 3).map((g: string) => <span key={g}>{g}</span>)}
+                  {type === 'tv' && item.seasons && <span>{item.seasons.length} Season{item.seasons.length !== 1 ? 's' : ''}</span>}
+                </div>
+
+                <p className="info-overview">{item.overview}</p>
+
+                <div className="info-actions">
+                  <button onClick={handlePlay} className="info-play-btn">
+                    <Play size={18} fill="currentColor" /> Play
                   </button>
-                  <button onClick={handleToggleList}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: '50%', background: 'rgba(42,42,42,0.8)', border: '2px solid rgba(255,255,255,0.4)', cursor: 'pointer', color: 'var(--fg)' }}>
-                    {inList ? <Check size={16} color="#4ade80" /> : <Plus size={16} />}
+
+                  <button
+                    onClick={handleToggleList}
+                    className="info-round-btn"
+                    aria-label={inList ? 'Remove from list' : 'Add to list'}
+                  >
+                    {inList ? <Check size={18} color="#4ade80" /> : <Plus size={20} />}
                   </button>
-                  <button style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: '50%', background: 'rgba(42,42,42,0.8)', border: '2px solid rgba(255,255,255,0.4)', cursor: 'pointer', color: 'var(--fg)' }}>
-                    <ThumbsUp size={15} />
-                  </button>
-                  {item.trailerKey && !playTrailer && (
-                    <button onClick={() => setPlayTrailer(true)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(42,42,42,0.8)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 6, padding: '0.5rem 1rem', fontFamily: "'Outfit'", fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', color: 'var(--fg)' }}>
-                      ▶ Trailer
+
+                  {type === 'tv' && episodes.length > 0 && (
+                    <button
+                      onClick={() => episodesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                      className="info-pill-btn"
+                    >
+                      <ListVideo size={16} /> Episodes
+                    </button>
+                  )}
+
+                  {item.similar?.length > 0 && (
+                    <button
+                      onClick={() => similarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                      className="info-pill-btn"
+                    >
+                      <ChevronDown size={17} /> Similars
                     </button>
                   )}
                 </div>
-              </div>
-            </div>
 
-            {/* Body */}
-            <div style={{ padding: '1rem 2rem 2rem', display: 'grid', gridTemplateColumns: '1fr auto', gap: '1.5rem' }}>
-              {/* Left */}
-              <div>
-                {/* Meta row */}
-                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.875rem' }}>
-                  {item.meta && <span style={{ color: '#4ade80', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}><Star size={13} style={{ fill: '#4ade80' }} /> {item.meta.replace('★ ', '')}</span>}
-                  {item.year > 0 && <span style={{ color: 'var(--fg2)', fontSize: '0.875rem' }}>{item.year}</span>}
-                  {item.runtime && <span style={{ color: 'var(--fg2)', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: 3 }}><Clock size={12} /> {Math.floor(item.runtime / 60)}h {item.runtime % 60}m</span>}
-                  <span style={{ border: '1px solid var(--fg3)', color: 'var(--fg2)', padding: '1px 7px', borderRadius: 3, fontSize: '0.72rem' }}>{item.rating}</span>
-                  {type === 'tv' && item.seasons && <span style={{ color: 'var(--fg2)', fontSize: '0.875rem' }}>{item.seasons.length} Season{item.seasons.length !== 1 ? 's' : ''}</span>}
+                <div className="info-side-meta">
+                  {item.cast?.length > 0 && <p><span>Cast: </span>{item.cast.slice(0, 4).join(', ')}</p>}
+                  {item.director && <p><span>Director: </span>{item.director}</p>}
+                  {item.genres?.length > 0 && <p><span>Genres: </span>{item.genres.join(', ')}</p>}
                 </div>
-                {/* Overview */}
-                <p style={{ color: 'rgba(240,240,248,0.9)', fontSize: '0.9rem', lineHeight: 1.65, marginBottom: '1rem' }}>{item.overview}</p>
               </div>
+            </section>
 
-              {/* Right: metadata */}
-              <div style={{ minWidth: 200, maxWidth: 240 }}>
-                {item.cast?.length > 0 && (
-                  <p style={{ fontSize: '0.78rem', color: 'var(--fg2)', marginBottom: '0.5rem' }}>
-                    <span style={{ color: 'var(--fg3)' }}>Cast: </span>{item.cast.slice(0, 4).join(', ')}
-                  </p>
-                )}
-                {item.director && (
-                  <p style={{ fontSize: '0.78rem', color: 'var(--fg2)', marginBottom: '0.5rem' }}>
-                    <span style={{ color: 'var(--fg3)' }}>Director: </span>{item.director}
-                  </p>
-                )}
-                {item.genres?.length > 0 && (
-                  <p style={{ fontSize: '0.78rem', color: 'var(--fg2)', marginBottom: '0.5rem' }}>
-                    <span style={{ color: 'var(--fg3)' }}>Genres: </span>{item.genres.join(', ')}
-                  </p>
-                )}
-              </div>
-            </div>
+            {type === 'tv' && item.seasons?.length > 0 && (
+              <section ref={episodesRef} className="info-section info-episodes-section">
+                <h2>Episodes</h2>
 
-            {/* TV Season selector */}
-            {type === 'tv' && item.seasons && (
-              <div style={{ padding: '0 2rem 1.5rem' }}>
-                <h3 style={{ fontWeight: 700, marginBottom: '0.75rem' }}>Episodes</h3>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  {item.seasons.map((s: any) => (
-                    <button key={s.season} onClick={() => { onClose(); navigate(`/watch/tv/${id}/${s.season}/1`) }}
-                      style={{ background: 'var(--bg3)', border: '1px solid var(--border)', color: 'var(--fg)', padding: '0.4rem 1rem', borderRadius: 6, cursor: 'pointer', fontFamily: "'Outfit'", fontSize: '0.85rem', fontWeight: 600, transition: 'background 0.15s' }}
-                      onMouseEnter={e => (e.currentTarget.style.background = 'var(--red)')}
-                      onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg3)')}>
-                      S{s.season} · {s.episodes} eps
+                <div className="episode-toolbar">
+                  <select value={selectedSeason} onChange={e => setSelectedSeason(Number(e.target.value))}>
+                    {item.seasons.map((s: any) => (
+                      <option key={s.season} value={s.season}>Season {s.season}</option>
+                    ))}
+                  </select>
+
+                  <label className="episode-search">
+                    <Search size={16} />
+                    <input
+                      value={episodeSearch}
+                      onChange={e => setEpisodeSearch(e.target.value)}
+                      placeholder="Search episode..."
+                    />
+                  </label>
+
+                  <button
+                    onClick={() => setSortAsc(v => !v)}
+                    className="episode-sort-btn"
+                    aria-label={sortAsc ? 'Sort descending' : 'Sort ascending'}
+                  >
+                    {sortAsc ? <ArrowDownAZ size={17} /> : <ArrowUpAZ size={17} />}
+                  </button>
+                </div>
+
+                <div className="episode-list">
+                  {filteredEpisodes.map(ep => (
+                    <button key={ep.id} onClick={() => handleEpisodePlay(ep.episode)} className="episode-card">
+                      <div className="episode-thumb">
+                        {ep.still ? <img src={ep.still} alt={ep.title} /> : <div />}
+                        <span>{ep.episode}</span>
+                      </div>
+                      <div className="episode-copy">
+                        <h3>{ep.title}</h3>
+                        {ep.runtime && <p>{ep.runtime} min</p>}
+                        <p>{ep.overview || 'No description available.'}</p>
+                      </div>
                     </button>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
-            {/* More Like This */}
-            {item.similar?.length > 0 && (
-              <div style={{ padding: '0 2rem 2rem' }}>
-                <h3 style={{ fontWeight: 700, marginBottom: '1rem', fontSize: '1.1rem' }}>More Like This</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '0.75rem' }}>
-                  {item.similar.slice(0, 6).map((s: TmdbItem) => (
-                    <div key={s.id} onClick={() => { onClose(); navigate(s.mediaType === 'movie' ? `/watch/movie/${s.id}` : `/watch/tv/${s.id}/1/1`) }}
-                      style={{ background: 'var(--bg3)', borderRadius: 8, overflow: 'hidden', cursor: 'pointer', transition: 'transform 0.2s', border: '1px solid var(--border)' }}
-                      onMouseEnter={e => ((e.currentTarget as HTMLElement).style.transform = 'scale(1.03)')}
-                      onMouseLeave={e => ((e.currentTarget as HTMLElement).style.transform = 'scale(1)')}>
-                      <img src={s.poster} alt={s.title} style={{ width: '100%', aspectRatio: '2/3', objectFit: 'cover', display: 'block' }} />
-                      <div style={{ padding: '0.5rem 0.625rem' }}>
-                        <div style={{ fontWeight: 600, fontSize: '0.8rem', marginBottom: 2, lineHeight: 1.2 }}>{s.title}</div>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--fg2)' }}>{s.year} · {s.meta}</div>
+            {item.castPeople?.length > 0 && (
+              <section className="info-section">
+                <h2>Actors</h2>
+                <div className="actor-grid">
+                  {item.castPeople.map((actor: any) => (
+                    <div key={`${actor.id}-${actor.character}`} className="actor-card">
+                      {actor.photo ? (
+                        <img src={actor.photo} alt={actor.name} />
+                      ) : (
+                        <div className="actor-fallback"><User size={28} /></div>
+                      )}
+                      <div>
+                        <h3>{actor.name}</h3>
+                        {actor.character && <p>{actor.character}</p>}
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
+            )}
+
+            {item.similar?.length > 0 && (
+              <section ref={similarRef} className="info-section you-may-like" id="you-may-like-section">
+                <h2>You may like</h2>
+                <div className="similar-grid">
+                  {item.similar.slice(0, 12).map((s: TmdbItem) => (
+                    <button
+                      key={s.id}
+                      onClick={() => handleSimilarClick(s)}
+                      onMouseEnter={() => handleSimilarHover(s)}
+                      onMouseLeave={() => setHoveredSimilarId(null)}
+                      onTouchStart={() => handleSimilarHover(s)}
+                      className="similar-card"
+                    >
+                      <div className="similar-media">
+                        {hoveredSimilarId === s.id && similarTrailers[`${s.mediaType}-${s.id}`] ? (
+                          <iframe
+                            src={`https://www.youtube-nocookie.com/embed/${similarTrailers[`${s.mediaType}-${s.id}`]}?autoplay=1&mute=1&start=5&controls=0&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=${similarTrailers[`${s.mediaType}-${s.id}`]}&iv_load_policy=3&disablekb=1&fs=0&vq=hd720`}
+                            title={`${s.title} trailer preview`}
+                            allow="autoplay; encrypted-media; picture-in-picture"
+                          />
+                        ) : (
+                          <img src={s.backdrop || s.poster} alt={s.title} />
+                        )}
+                      </div>
+                      <h3>{s.title}</h3>
+                      <p><Star size={12} fill="currentColor" /> {cleanMeta(s.meta) || 'NR'} - {s.year || '----'} - {s.mediaType === 'movie' ? 'Movie' : 'TV'}</p>
+                    </button>
+                  ))}
+                </div>
+              </section>
             )}
           </>
         )}

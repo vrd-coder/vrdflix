@@ -14,6 +14,7 @@ async function tmdb(path: string): Promise<any> {
 export interface TmdbItem {
   id: number
   title: string
+  logo?: string
   poster: string
   backdrop: string
   year: number
@@ -27,10 +28,34 @@ export interface TmdbItem {
   director?: string
   trailerKey?: string
   similar?: TmdbItem[]
+  castPeople?: {
+    id: number
+    name: string
+    character: string
+    photo: string
+  }[]
 }
 
 export interface TvDetails extends TmdbItem {
   seasons: { season: number; name: string; episodes: number }[]
+}
+
+export interface TmdbEpisode {
+  id: number
+  episode: number
+  title: string
+  overview: string
+  runtime?: number
+  still: string
+}
+
+function pickLogo(images: any): string {
+  return IMG(
+    images?.logos?.find((l: any) => l.iso_639_1 === 'en')?.file_path ||
+    images?.logos?.[0]?.file_path ||
+    null,
+    'w500'
+  )
 }
 
 function mapItem(r: any, fallbackType?: 'movie' | 'tv'): TmdbItem {
@@ -40,6 +65,7 @@ function mapItem(r: any, fallbackType?: 'movie' | 'tv'): TmdbItem {
   const date = r.release_date || r.first_air_date || ''
   return {
     id: r.id, title,
+    logo: pickLogo(r.images),
     poster: IMG(r.poster_path),
     backdrop: IMG(r.backdrop_path, 'original'),
     year: date ? Number(date.slice(0, 4)) : 0,
@@ -49,6 +75,12 @@ function mapItem(r: any, fallbackType?: 'movie' | 'tv'): TmdbItem {
     genres: r.genres?.map((g: any) => g.name) || [],
     runtime: r.runtime || r.episode_run_time?.[0],
     cast: r.credits?.cast?.slice(0, 6).map((c: any) => c.name) || [],
+    castPeople: r.credits?.cast?.slice(0, 12).map((c: any) => ({
+      id: c.id,
+      name: c.name,
+      character: c.character || '',
+      photo: IMG(c.profile_path, 'w185'),
+    })) || [],
     director: r.credits?.crew?.find((c: any) => c.job === 'Director')?.name,
     trailerKey: r.videos?.results?.find((v: any) => v.type === 'Trailer' && v.site === 'YouTube')?.key,
     similar: r.similar?.results?.filter((x: any) => x.poster_path).slice(0, 12).map((x: any) => mapItem(x, mediaType)) || [],
@@ -73,8 +105,19 @@ export async function getHomeCatalog() {
   ])
   const f = (arr: any[], type?: 'movie' | 'tv') =>
     arr.filter((r: any) => r.poster_path).map((r: any) => mapItem(r, type))
+  const trendingItems = f(trending.results)
+  const heroTrending = await Promise.all(
+    trendingItems.slice(0, 5).map(async item => {
+      try {
+        const images = await tmdb(`/${item.mediaType}/${item.id}/images?include_image_language=en,null`)
+        return { ...item, logo: pickLogo(images) }
+      } catch {
+        return item
+      }
+    })
+  )
   return {
-    trending: f(trending.results),
+    trending: [...heroTrending, ...trendingItems.slice(5)],
     popularMovies: f(popularMovies.results, 'movie'),
     popularTv: f(popularTv.results, 'tv'),
     topRated: f(topRated.results, 'movie'),
@@ -90,8 +133,8 @@ export async function getHomeCatalog() {
 }
 
 export async function getFullDetails(id: number, type: 'movie' | 'tv'): Promise<TmdbItem & { seasons?: any[] }> {
-  const append = 'credits,videos,similar'
-  const r = await tmdb(`/${type}/${id}?append_to_response=${append}`)
+  const append = 'credits,videos,similar,images'
+  const r = await tmdb(`/${type}/${id}?append_to_response=${append}&include_image_language=en,null`)
   const item = mapItem({ ...r, media_type: type }, type)
   if (type === 'tv') {
     return {
@@ -102,6 +145,23 @@ export async function getFullDetails(id: number, type: 'movie' | 'tv'): Promise<
     }
   }
   return item
+}
+
+export async function getSeasonDetails(id: number, season: number): Promise<TmdbEpisode[]> {
+  const r = await tmdb(`/tv/${id}/season/${season}`)
+  return (r.episodes || []).map((e: any) => ({
+    id: e.id,
+    episode: e.episode_number,
+    title: e.name || `Episode ${e.episode_number}`,
+    overview: e.overview || '',
+    runtime: e.runtime,
+    still: IMG(e.still_path, 'w300'),
+  }))
+}
+
+export async function getTrailerKey(id: number, type: 'movie' | 'tv'): Promise<string> {
+  const r = await tmdb(`/${type}/${id}/videos`)
+  return r.results?.find((v: any) => v.type === 'Trailer' && v.site === 'YouTube')?.key || ''
 }
 
 export async function searchTmdb(query: string): Promise<TmdbItem[]> {

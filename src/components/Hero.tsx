@@ -154,18 +154,22 @@ export default function Hero({ items, onInfo }: Props) {
             : 'Featured Film'}
         </div>
 
-        <h1
-          style={{
-            fontFamily: "'Bebas Neue'",
-            fontSize: 'clamp(3rem, 8vw, 6rem)',
-            lineHeight: 0.95,
-            letterSpacing: '0.02em',
-            textShadow: '0 4px 32px rgba(0,0,0,0.9)',
-            marginBottom: '1rem'
-          }}
-        >
-          {item.title.toUpperCase()}
-        </h1>
+        {item.logo ? (
+          <img src={item.logo} alt={item.title} className="home-hero-logo" />
+        ) : (
+          <h1
+            style={{
+              fontFamily: "'Bebas Neue'",
+              fontSize: 'clamp(3rem, 8vw, 6rem)',
+              lineHeight: 0.95,
+              letterSpacing: '0.02em',
+              textShadow: '0 4px 32px rgba(0,0,0,0.9)',
+              marginBottom: '1rem'
+            }}
+          >
+            {item.title.toUpperCase()}
+          </h1>
+        )}
 
         <div
           style={{
