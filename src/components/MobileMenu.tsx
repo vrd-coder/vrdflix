@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useNavigate } from 'react-router-dom'
 import { X, Home, Film, Tv, Star, Bookmark, User, LogOut, ExternalLink } from 'lucide-react'
 import { getUser, clearUser } from '../lib/storage'
@@ -60,12 +61,46 @@ export default function MobileMenu({ onClose, onAuthClick }: Props) {
         {/* Nav links */}
         <nav style={{ flex: 1, padding: '0.5rem 0' }}>
           {[
-            { icon: <Home size={18} />, label: 'Home', action: () => go('/') },
-            { icon: <Film size={18} />, label: 'Movies', action: () => go('/') },
-            { icon: <Tv size={18} />, label: 'TV Shows', action: () => go('/') },
-            { icon: <Star size={18} />, label: 'Anime', action: () => { window.open('https://www.enma.lol/', '_blank'); onClose() }, external: true },
-            { icon: <Bookmark size={18} />, label: 'My List', action: () => go('/my-list') },
-          ].map(({ icon, label, action, external }) => (
+  {
+    icon: <Home size={18} />,
+    label: 'Home',
+    action: () => go('/')
+  },
+
+  {
+    icon: <Film size={18} />,
+    label: 'Movies',
+    action: () => go('/movies')
+  },
+
+  {
+    icon: <Tv size={18} />,
+    label: 'TV Shows',
+    action: () => go('/tv-shows')
+  },
+
+  {
+    icon: <Star size={18} />,
+    label: 'Anime',
+
+    action: () => {
+      window.open(
+        'https://www.enma.lol/',
+        '_blank'
+      )
+
+      onClose()
+    },
+
+    external: true
+  },
+
+  {
+    icon: <Bookmark size={18} />,
+    label: 'My List',
+    action: () => go('/my-list')
+  },
+].map(({ icon, label, action, external }) => (
             <button key={label} onClick={action}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.875rem', padding: '0.8rem 1.25rem', background: 'none', border: 'none', color: 'var(--fg2)', cursor: 'pointer', fontFamily: "'Outfit'", fontSize: '0.95rem', fontWeight: 500, textAlign: 'left', transition: 'background 0.15s, color 0.15s' }}
               onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg3)'; e.currentTarget.style.color = 'var(--fg)' }}
