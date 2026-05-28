@@ -157,20 +157,26 @@ export default function WatchTvPage() {
 
 
 
-      <iframe
-        src={embedUrl}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          border: 'none',
-          background: '#000'
-        }}
-        allowFullScreen
-        allow="autoplay; fullscreen; picture-in-picture"
-        title={show?.title || 'TV Show'}
-      />
+     <iframe
+  src={embedUrl}
+
+  referrerPolicy="origin"
+
+  style={{
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    border: 'none',
+    background: '#000'
+  }}
+
+  allowFullScreen
+
+  allow="autoplay; fullscreen; picture-in-picture"
+
+  title={show?.title || 'TV Show'}
+/>
     </div>
   )
 }

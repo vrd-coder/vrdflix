@@ -103,6 +103,7 @@ export default function WatchMoviePage() {
     position: 'absolute',
     top: 18,
     left: 18,
+
     zIndex: 10000,
 
     width: 48,
@@ -115,31 +116,71 @@ export default function WatchMoviePage() {
     background:
       'rgba(0,0,0,0.55)',
 
+    backdropFilter: 'blur(8px)',
+
     color: 'white',
+
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
 
     cursor: 'pointer',
 
-    fontSize: '1.5rem'
+    transition: '0.2s'
+  }}
+
+  onMouseEnter={e => {
+    e.currentTarget.style.background =
+      'rgba(229,9,20,0.9)'
+  }}
+
+  onMouseLeave={e => {
+    e.currentTarget.style.background =
+      'rgba(0,0,0,0.55)'
   }}
 >
-  ←
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth="2.5"
+  >
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M15 19l-7-7 7-7"
+    />
+  </svg>
 </button>
 
 
-      <iframe
-        src={embedUrl}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          border: 'none',
-          background: '#000'
-        }}
-        allowFullScreen
-        allow="autoplay; fullscreen; picture-in-picture"
-        title={movie?.title || 'Movie'}
-      />
+     <iframe
+  src={embedUrl}
+
+  referrerPolicy="origin"
+
+  style={{
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    border: 'none',
+    background: '#000'
+  }}
+
+  allowFullScreen
+
+  allow="
+    autoplay;
+    fullscreen;
+    picture-in-picture
+  "
+
+  title={movie?.title || 'Movie'}
+/>
     </div>
   )
 }
