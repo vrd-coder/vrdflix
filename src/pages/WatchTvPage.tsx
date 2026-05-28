@@ -39,13 +39,18 @@ export default function WatchTvPage() {
       try {
         const msg = JSON.parse(event.data)
 
-        if (msg?.type === 'PLAYER_EVENT' && msg.data) {
+       if (
+  (msg?.type === 'PLAYER_EVENT' ||
+    msg?.type === 'progress') &&
+  msg.data
+) {
           const {
-            event: evType,
-            currentTime,
-            duration,
-            progress
-          } = msg.data
+  event: evType,
+  currentTime,
+  duration,
+  progress,
+  timestamp
+} = msg.data
 
           if (
             (evType === 'timeupdate' ||
@@ -60,7 +65,10 @@ export default function WatchTvPage() {
               poster: show.poster,
               backdrop: show.backdrop,
               progress: Math.round(progress || 0),
-              timestamp: currentTime || 0,
+              timestamp:
+  currentTime ||
+  timestamp ||
+  0,
               duration,
               season: currentSeason,
               episode: currentEpisode
@@ -88,6 +96,67 @@ export default function WatchTvPage() {
         zIndex: 9999
       }}
     >
+<button
+  onClick={() => window.history.back()}
+  style={{
+    position: 'absolute',
+    top: 18,
+    left: 18,
+
+    zIndex: 10000,
+
+    width: 48,
+    height: 48,
+
+    borderRadius: '50%',
+
+    border: 'none',
+
+    background:
+      'rgba(0,0,0,0.55)',
+
+    backdropFilter: 'blur(8px)',
+
+    color: 'white',
+
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+
+    cursor: 'pointer',
+
+    transition: '0.2s'
+  }}
+
+  onMouseEnter={e => {
+    e.currentTarget.style.background =
+      'rgba(229,9,20,0.9)'
+  }}
+
+  onMouseLeave={e => {
+    e.currentTarget.style.background =
+      'rgba(0,0,0,0.55)'
+  }}
+>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth="2.5"
+  >
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M15 19l-7-7 7-7"
+    />
+  </svg>
+</button>
+
+
+
       <iframe
         src={embedUrl}
         style={{
