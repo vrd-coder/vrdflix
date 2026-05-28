@@ -17,9 +17,11 @@ export default function WatchMoviePage() {
     ? Math.floor(savedProgress.timestamp)
     : 0
 
-  const embedUrl = `https://www.vidking.net/embed/movie/${id}?color=e50914&autoPlay=true${
-    startSec > 0 ? `&progress=${startSec}` : ''
-  }`
+  const embedUrl = `https://player.videasy.net/movie/${id}?color=E50914&overlay=true${
+  startSec > 0
+    ? `&progress=${startSec}`
+    : ''
+}`
 
   useEffect(() => {
     if (!id) return

@@ -18,7 +18,7 @@ export default function WatchTvPage() {
   const currentSeason = Number(season) || 1
   const currentEpisode = Number(episode) || 1
 
-  const embedUrl = `https://www.vidking.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=e50914&autoPlay=true&nextEpisode=true&episodeSelector=true`
+  const embedUrl = `https://player.videasy.net/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914&overlay=true&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true`
 
   useEffect(() => {
     if (!id) return
