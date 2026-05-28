@@ -7,8 +7,23 @@ async function tmdb(path: string): Promise<any> {
   if (!key) throw new Error('Missing VITE_TMDB_KEY — add it in .env or Vercel settings')
   const sep = path.includes('?') ? '&' : '?'
   const res = await fetch(`${BASE}${path}${sep}api_key=${key}`)
-  if (!res.ok) throw new Error(`TMDB ${res.status}`)
-  return res.json()
+  if (!res.ok) {
+  console.error(
+    'TMDB Error:',
+    res.status
+  )
+
+  return {
+    results: []
+  }
+}
+ try {
+  return await res.json()
+} catch {
+  return {
+    results: []
+  }
+}
 }
 
 export interface TmdbItem {
