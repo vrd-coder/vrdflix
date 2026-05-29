@@ -63,6 +63,31 @@ export default function Navbar({ onAuthClick, onInfo, authVersion }: Props) {
     if (searchOpen) setTimeout(() => inputRef.current?.focus(), 50)
   }, [searchOpen])
 
+useEffect(() => {
+  const handleEsc = (
+    e: KeyboardEvent
+  ) => {
+    if (
+      e.key ===
+      'Escape'
+    ) {
+      closeSearch()
+    }
+  }
+
+  window.addEventListener(
+    'keydown',
+    handleEsc
+  )
+
+  return () => {
+    window.removeEventListener(
+      'keydown',
+      handleEsc
+    )
+  }
+}, [])
+
   useEffect(() => {
   const saved = localStorage.getItem('vrdflix-search-history')
 
@@ -256,9 +281,7 @@ const removeHistory = (term: string) => {
                 <div className="fade-in" style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, background: 'rgba(20,20,28,0.98)', backdropFilter: 'blur(20px)', border: '1px solid var(--border)', borderRadius: 12, minWidth: 220, overflow: 'hidden', boxShadow: '0 16px 48px rgba(0,0,0,0.8)', zIndex: 200 }}>
                   {/* User info header */}
                   <div style={{ padding: '1rem', borderBottom: '1px solid var(--border)', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                    {user.profilePhoto ? (
-                      <img src={user.profilePhoto} style={{ width: 40, height: 40, borderRadius: 10, objectFit: 'cover', border: '2px solid var(--red)' }} />
-                    ) : (
+                   {user?.profilePhoto && user.profilePhoto !== 'null' ? ( <img src={user.profilePhoto} alt={user.name} referrerPolicy="no-referrer" style={{ width: 32, height: 32, borderRadius: 8, objectFit: 'cover', border: '2px solid var(--red)' }} /> ) : (
                       <div style={{ width: 40, height: 40, borderRadius: 10, background: user.avatar || 'var(--red)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '1.1rem', color: 'white' }}>
                         {user.name.charAt(0).toUpperCase()}
                       </div>
@@ -348,18 +371,8 @@ const removeHistory = (term: string) => {
       }}
     >
       {searchHistory.map(term => (
-        <div
-          key={term}
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            background: 'rgba(255,255,255,0.04)',
-            padding: '0.7rem 0.9rem',
-            borderRadius: 8
-          }}
-        >
-          <span>{term}</span>
+       <div key={term} onClick={() => { setQuery(term) }} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.04)', padding: '0.7rem 0.9rem', borderRadius: 8, cursor: 'pointer', transition: '0.2s' }} onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)' }} onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)' }} >
+          <button onClick={() => { setQuery(term) }} style={{ background: 'none', border: 'none', color: 'var(--fg)', cursor: 'pointer', fontSize: '0.9rem', fontFamily: "'Outfit'", textAlign: 'left' }} > {term} </button>
 
           <button
             onClick={() => removeHistory(term)}

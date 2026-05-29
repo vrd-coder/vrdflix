@@ -1,77 +1,264 @@
-import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { getFullDetails } from '../lib/tmdb'
-import { getProgress, saveProgress } from '../lib/storage'
-import type { TmdbItem } from '../lib/tmdb'
+import {
+  useEffect,
+  useState
+} from 'react'
+
+import {
+  useParams
+} from 'react-router-dom'
+
+import {
+  getFullDetails
+} from '../lib/tmdb'
+
+import {
+  getProgress,
+  saveProgress
+} from '../lib/storage'
+
+import type {
+  TmdbItem
+} from '../lib/tmdb'
+
+import PlayerSidebar from '../components/PlayerSidebar'
 
 export default function WatchMoviePage() {
-  const { id } = useParams<{ id: string }>()
+  const { id } =
+    useParams<{
+      id: string
+    }>()
 
-  const [movie, setMovie] = useState<TmdbItem | null>(null)
+  const [
+    movie,
+    setMovie
+  ] = useState<TmdbItem | null>(
+    null
+  )
 
-  const numId = Number(id)
+  const [
+    sidebarOpen,
+    setSidebarOpen
+  ] = useState(false)
 
-  const savedProgress = getProgress(numId, 'movie')
+  const [
+    selectedServer,
+    setSelectedServer
+  ] = useState(() => {
+    return (
+      localStorage.getItem(
+        `server_movie_${id}`
+      ) || 'MAIN 1'
+    )
+  })
 
-  const startSec = savedProgress
-    ? Math.floor(savedProgress.timestamp)
-    : 0
+  const numId =
+    Number(id)
 
-  const embedUrl = `https://player.videasy.net/movie/${id}?color=E50914&overlay=true${
-  startSec > 0
-    ? `&progress=${startSec}`
-    : ''
-}`
+  const savedProgress =
+    getProgress(
+      numId,
+      'movie'
+    )
+
+  const startSec =
+    savedProgress
+      ? Math.floor(
+          savedProgress.timestamp
+        )
+      : 0
+
+  const movieServers = {
+    'MAIN 1':
+      `https://player.videasy.net/movie/${id}?color=E50914&overlay=true${
+        startSec > 0
+          ? `&progress=${startSec}`
+          : ''
+      }`,
+
+    'MAIN 2':
+      `https://vidsrc.wtf/1/movie/${id}?color=E50914`,
+
+    'MAIN 3':
+      `https://vidup.to/movie/${id}?autoPlay=true&theme=E50914&hideServer=true`,
+
+    'MAIN 4':
+      `https://vidlink.pro/movie/${id}?primaryColor=E50914&title=false&poster=false`,
+
+    'MAIN 5':
+      `https://vidrock.ru/movie/${id}?autoplay=true&theme=E50914&download=false`,
+
+    'MAIN 6':
+      `https://player.vidzee.wtf/embed/movie/${id}`,
+
+    MULTILANGUAGE:
+      `https://vidsrc.wtf/2/movie/${id}?color=E50914`,
+
+    'PREMIUM EMBEDS':
+      `https://vidsrc.wtf/4/movie/${id}?color=E50914`
+  }
+
+  const embedUrl =
+    movieServers[
+      selectedServer as keyof typeof movieServers
+    ]
+
+  useEffect(() => {
+    localStorage.setItem(
+      `server_movie_${id}`,
+      selectedServer
+    )
+  }, [
+    selectedServer,
+    id
+  ])
 
   useEffect(() => {
     if (!id) return
 
-    getFullDetails(numId, 'movie')
+    getFullDetails(
+      numId,
+      'movie'
+    )
       .then(m => {
         setMovie(m)
       })
       .catch(() => {})
-  }, [id])
+  }, [
+    id,
+    numId
+  ])
 
   useEffect(() => {
     if (!movie) return
 
-    const handler = (event: MessageEvent) => {
-      if (typeof event.data !== 'string') return
-
+    const handler = (
+      event: MessageEvent
+    ) => {
       try {
-        const msg = JSON.parse(event.data)
+        const msg =
+          typeof event.data ===
+          'string'
+            ? JSON.parse(
+                event.data
+              )
+            : event.data
+
+        /* ─────────────────────────
+           VIDSRC / MEDIA_DATA
+        ───────────────────────── */
 
         if (
-  (msg?.type === 'PLAYER_EVENT' ||
-    msg?.type === 'progress') &&
-  msg.data
-) {
-         const {
-  event: evType,
-  currentTime,
-  duration,
-  progress,
-  timestamp
-} = msg.data
+          msg?.type ===
+            'MEDIA_DATA' &&
+          msg.data
+        ) {
+          const media =
+            Object.values(
+              msg.data
+            )[0] as any
+
+          if (!media) return
+
+          saveProgress({
+            id:
+              Number(
+                media.id
+              ) || numId,
+
+            mediaType:
+              media.type ||
+              'movie',
+
+            title:
+              media.title ||
+              movie.title,
+
+            poster:
+              media.poster_path
+                ? `https://image.tmdb.org/t/p/w500${media.poster_path}`
+                : movie.poster,
+
+            backdrop:
+              media.backdrop_path
+                ? `https://image.tmdb.org/t/p/original${media.backdrop_path}`
+                : movie.backdrop,
+
+            progress:
+              Math.round(
+                ((media.progress
+                  ?.watched ||
+                  0) /
+                  (media.progress
+                    ?.duration ||
+                    1)) *
+                  100
+              ),
+
+            timestamp:
+              media.progress
+                ?.watched ||
+              0,
+
+            duration:
+              media.progress
+                ?.duration ||
+              0
+          })
+        }
+
+        /* ─────────────────────────
+           PLAYER_EVENT
+        ───────────────────────── */
+
+        if (
+          (msg?.type ===
+            'PLAYER_EVENT' ||
+            msg?.type ===
+              'progress') &&
+          msg.data
+        ) {
+          const {
+            event: evType,
+            currentTime,
+            duration,
+            progress,
+            timestamp
+          } = msg.data
 
           if (
-            (evType === 'timeupdate' ||
-              evType === 'pause' ||
-              evType === 'ended') &&
+            (evType ===
+              'timeupdate' ||
+              evType ===
+                'pause' ||
+              evType ===
+                'ended') &&
             duration > 0
           ) {
             saveProgress({
               id: numId,
-              mediaType: 'movie',
-              title: movie.title,
-              poster: movie.poster,
-              backdrop: movie.backdrop,
-              progress: Math.round(progress || 0),
+
+              mediaType:
+                'movie',
+
+              title:
+                movie.title,
+
+              poster:
+                movie.poster,
+
+              backdrop:
+                movie.backdrop,
+
+              progress:
+                Math.round(
+                  progress || 0
+                ),
+
               timestamp:
-  currentTime ||
-  timestamp ||
-  0,
+                currentTime ||
+                timestamp ||
+                0,
+
               duration
             })
           }
@@ -79,108 +266,156 @@ export default function WatchMoviePage() {
       } catch {}
     }
 
-    window.addEventListener('message', handler)
+    window.addEventListener(
+      'message',
+      handler
+    )
 
     return () =>
-      window.removeEventListener('message', handler)
-  }, [movie, numId])
+      window.removeEventListener(
+        'message',
+        handler
+      )
+  }, [
+    movie,
+    numId,
+    selectedServer
+  ])
 
   return (
     <div
       style={{
         position: 'fixed',
+
         inset: 0,
+
         width: '100vw',
+
         height: '100vh',
-        background: '#000',
-        overflow: 'hidden',
+
+        background:
+          '#000',
+
+        overflow:
+          'hidden',
+
         zIndex: 9999
       }}
     >
-<button
-  onClick={() => window.history.back()}
-  style={{
-    position: 'absolute',
-    top: 18,
-    left: 18,
+      {/* Back Button */}
 
-    zIndex: 10000,
+      <button
+        onClick={() => {
+          window.location.href =
+            '/'
+        }}
+        style={{
+          position:
+            'absolute',
 
-    width: 48,
-    height: 48,
+          top: 18,
 
-    borderRadius: '50%',
+          left: 18,
 
-    border: 'none',
+          zIndex: 10000,
 
-    background:
-      'rgba(0,0,0,0.55)',
+          width: 48,
 
-    backdropFilter: 'blur(8px)',
+          height: 48,
 
-    color: 'white',
+          borderRadius:
+            '50%',
 
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+          border: 'none',
 
-    cursor: 'pointer',
+          background:
+            'rgba(0,0,0,0.55)',
 
-    transition: '0.2s'
-  }}
+          backdropFilter:
+            'blur(8px)',
 
-  onMouseEnter={e => {
-    e.currentTarget.style.background =
-      'rgba(229,9,20,0.9)'
-  }}
+          color: 'white',
 
-  onMouseLeave={e => {
-    e.currentTarget.style.background =
-      'rgba(0,0,0,0.55)'
-  }}
->
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth="2.5"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M15 19l-7-7 7-7"
-    />
-  </svg>
-</button>
+          display: 'flex',
 
+          alignItems:
+            'center',
 
-     <iframe
-  src={embedUrl}
+          justifyContent:
+            'center',
 
-  referrerPolicy="origin"
+          cursor:
+            'pointer',
 
-  style={{
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    border: 'none',
-    background: '#000'
-  }}
+          transition:
+            '0.2s'
+        }}
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="2.5"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M15 19l-7-7 7-7"
+          />
+        </svg>
+      </button>
 
-  allowFullScreen
+      {/* Player */}
 
-  allow="
-    autoplay;
-    fullscreen;
-    picture-in-picture
-  "
+      <iframe
+        src={embedUrl}
+        referrerPolicy="no-referrer-when-downgrade"
+        style={{
+          position:
+            'absolute',
 
-  title={movie?.title || 'Movie'}
-/>
+          inset: 0,
+
+          width: '100%',
+
+          height: '100%',
+
+          border: 'none',
+
+          background:
+            '#000'
+        }}
+        allowFullScreen
+        allow="
+          autoplay;
+          fullscreen;
+          picture-in-picture;
+          encrypted-media;
+          clipboard-write
+        "
+        title={
+          movie?.title ||
+          'Movie'
+        }
+      />
+
+      {/* Sidebar */}
+
+      <PlayerSidebar
+        open={sidebarOpen}
+        setOpen={
+          setSidebarOpen
+        }
+        selectedServer={
+          selectedServer
+        }
+        setSelectedServer={
+          setSelectedServer
+        }
+      />
     </div>
   )
 }

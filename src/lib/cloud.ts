@@ -14,6 +14,10 @@ import type {
   WatchProgress
 } from './storage'
 
+/* ─────────────────────────────
+   WATCHLIST
+───────────────────────────── */
+
 export async function saveCloudWatchlist(
   uid: string,
   list: TmdbItem[]
@@ -41,6 +45,10 @@ export async function getCloudWatchlist(
   )
 }
 
+/* ─────────────────────────────
+   WATCH HISTORY
+───────────────────────────── */
+
 export async function saveCloudHistory(
   uid: string,
   history: WatchProgress[]
@@ -58,7 +66,9 @@ export async function saveCloudHistory(
 
 export async function getCloudHistory(
   uid: string
-): Promise<WatchProgress[]> {
+): Promise<
+  WatchProgress[]
+> {
   const snap = await getDoc(
     doc(db, 'users', uid)
   )
@@ -79,5 +89,75 @@ export async function clearCloudHistory(
     },
 
     { merge: true }
+  )
+}
+
+/* ─────────────────────────────
+   SERVERS
+───────────────────────────── */
+
+export async function saveCloudServers(
+  uid: string,
+
+  servers: Record<
+    string,
+    string
+  >
+) {
+  await setDoc(
+    doc(db, 'users', uid),
+
+    {
+      servers
+    },
+
+    { merge: true }
+  )
+}
+
+export async function getCloudServers(
+  uid: string
+): Promise<
+  Record<string, string>
+> {
+  const snap = await getDoc(
+    doc(db, 'users', uid)
+  )
+
+  return (
+    snap.data()?.servers ||
+    {}
+  )
+}
+
+/* ─────────────────────────────
+   SEARCH HISTORY
+───────────────────────────── */
+
+export async function saveCloudSearchHistory(
+  uid: string,
+  searches: string[]
+) {
+  await setDoc(
+    doc(db, 'users', uid),
+
+    {
+      searches
+    },
+
+    { merge: true }
+  )
+}
+
+export async function getCloudSearchHistory(
+  uid: string
+): Promise<string[]> {
+  const snap = await getDoc(
+    doc(db, 'users', uid)
+  )
+
+  return (
+    snap.data()?.searches ||
+    []
   )
 }

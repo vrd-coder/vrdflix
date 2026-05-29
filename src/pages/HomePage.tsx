@@ -12,6 +12,15 @@ import AuthModal from '../components/AuthModal'
 import { getHomeCatalog } from '../lib/tmdb'
 import { getWatchlist } from '../lib/storage'
 import type { TmdbItem } from '../lib/tmdb'
+import {
+  addNotification,
+  getNotifications
+} from '../lib/storage'
+
+import {
+  getLatestReleases
+} from '../lib/tmdb'
+
 
 interface Catalog {
   trending: TmdbItem[]; popularMovies: TmdbItem[]; popularTv: TmdbItem[]
@@ -33,6 +42,41 @@ export default function HomePage() {
   const [watchlist, setWatchlist] = useState<TmdbItem[]>([])
 
   useEffect(() => { getHomeCatalog().then(setData).catch(e => setError(e.message || 'Failed to load')) }, [])
+  useEffect(() => {
+  async function checkNewReleases() {
+    try {
+      const releases =
+        await getLatestReleases()
+
+      const existing =
+        getNotifications()
+
+      releases.forEach(item => {
+        const alreadyExists =
+          existing.some(
+            n =>
+              n.title === item.title
+          )
+
+        if (!alreadyExists) {
+          addNotification({
+            title: item.title,
+
+            message: `${
+              item.mediaType === 'movie'
+                ? 'Movie'
+                : 'TV Show'
+            } released today`,
+
+            poster: item.poster
+          })
+        }
+      })
+    } catch {}
+  }
+
+  checkNewReleases()
+}, [])
   useEffect(() => { setWatchlist(getWatchlist()) }, [historyVersion, info])
 
   const openInfo = useCallback((item: TmdbItem) => setInfo({ id: item.id, type: item.mediaType }), [])

@@ -91,10 +91,20 @@ export default function InfoModal({ id, type, onClose }: Props) {
     navigate(`/watch/tv/${id}/${selectedSeason}/${episode}`)
   }
 
-  const handleToggleList = () => {
+const handleToggleList =
+  async () => {
     if (!item) return
-    const added = toggleWatchlist(item)
-    setInList(added)
+
+    try {
+      const added =
+        await toggleWatchlist(
+          item
+        )
+
+      setInList(added)
+    } catch (err) {
+      console.error(err)
+    }
   }
 
   const handleToggleMute = () => {

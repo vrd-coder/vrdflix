@@ -16,11 +16,34 @@ export default function MyListPage() {
   const [hovered, setHovered] = useState<string | null>(null)
   const navigate = useNavigate()
 
-  useEffect(() => {
+ useEffect(() => {
+  const sync = () => {
     const u = getUser()
+
     setUser(u)
-    if (u) setWatchlist(getWatchlist())
-  }, [authVersion])
+
+    if (u) {
+      setWatchlist(
+        getWatchlist()
+      )
+    } else {
+      setWatchlist([])
+    }
+  }
+
+  sync()
+
+  window.addEventListener(
+    'storage',
+    sync
+  )
+
+  return () =>
+    window.removeEventListener(
+      'storage',
+      sync
+    )
+}, [authVersion])
 
   const remove = (item: TmdbItem, e: React.MouseEvent) => {
     e.stopPropagation()

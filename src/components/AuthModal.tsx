@@ -22,7 +22,9 @@ import {
 
 import {
   getCloudWatchlist,
-  getCloudHistory
+  getCloudHistory,
+  getCloudServers, 
+  getCloudSearchHistory
 } from '../lib/cloud'
 
 interface Props {
@@ -173,12 +175,22 @@ export default function AuthModal({
             cred.user.uid
           )
 
-        const history =
-          await getCloudHistory(
-            cred.user.uid
-          )
+       const history =
+  await getCloudHistory(
+    cred.user.uid
+  )
 
-       if (watchlist.length) {
+const servers =
+  await getCloudServers(
+    cred.user.uid
+  )
+
+const searches =
+  await getCloudSearchHistory(
+    cred.user.uid
+  )
+
+if (watchlist.length) {
   localStorage.setItem(
     'vrdflix_watchlist',
     JSON.stringify(watchlist)
@@ -191,6 +203,24 @@ if (history.length) {
     JSON.stringify(history)
   )
 }
+
+if (searches.length) {
+  localStorage.setItem(
+    'vrdflix_searches',
+    JSON.stringify(searches)
+  )
+}
+
+Object.entries(
+  servers || {}
+).forEach(
+  ([key, value]) => {
+    localStorage.setItem(
+      key,
+      String(value)
+    )
+  }
+)
 
         setUser({
           name:
@@ -205,7 +235,7 @@ if (history.length) {
 
           profilePhoto:
             cred.user.photoURL ||
-            undefined
+            ''
         })
       } else {
         const cred =
@@ -230,7 +260,7 @@ if (history.length) {
 
           profilePhoto:
             cred.user.photoURL ||
-            undefined,
+             '',
 
           joinedAt:
             Date.now()
@@ -443,12 +473,22 @@ if (history.length) {
                     user.uid
                   )
 
-                const history =
-                  await getCloudHistory(
-                    user.uid
-                  )
+               const history =
+  await getCloudHistory(
+    user.uid
+  )
 
-               if (watchlist.length) {
+const servers =
+  await getCloudServers(
+    user.uid
+  )
+
+const searches =
+  await getCloudSearchHistory(
+    user.uid
+  )
+
+if (watchlist.length) {
   localStorage.setItem(
     'vrdflix_watchlist',
     JSON.stringify(watchlist)
@@ -461,6 +501,24 @@ if (history.length) {
     JSON.stringify(history)
   )
 }
+
+if (searches.length) {
+  localStorage.setItem(
+    'vrdflix_searches',
+    JSON.stringify(searches)
+  )
+}
+
+Object.entries(
+  servers || {}
+).forEach(
+  ([key, value]) => {
+    localStorage.setItem(
+      key,
+      String(value)
+    )
+  }
+)
 
                 setUser({
                   name:
@@ -475,7 +533,7 @@ if (history.length) {
 
                   profilePhoto:
                     user.photoURL ||
-                    undefined,
+                    '',
 
                   joinedAt:
                     Date.now()

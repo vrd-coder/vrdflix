@@ -1,182 +1,496 @@
-import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { getFullDetails } from '../lib/tmdb'
-import { saveProgress } from '../lib/storage'
-import type { TmdbItem } from '../lib/tmdb'
+import {
+  useEffect,
+  useState
+} from 'react'
+
+import {
+  useParams,
+  useNavigate
+} from 'react-router-dom'
+
+import {
+  getFullDetails,
+  getSeasonDetails
+} from '../lib/tmdb'
+
+import {
+  saveProgress
+} from '../lib/storage'
+
+import type {
+  TmdbItem
+} from '../lib/tmdb'
+
+import PlayerSidebar
+from '../components/PlayerSidebar'
 
 export default function WatchTvPage() {
-  const { id, season, episode } = useParams<{
+  const {
+    id,
+    season,
+    episode
+  } = useParams<{
     id: string
     season: string
     episode: string
   }>()
 
-  const [show, setShow] = useState<TmdbItem | null>(null)
+  const navigate =
+    useNavigate()
 
-  const numId = Number(id)
+  const [
+    show,
+    setShow
+  ] = useState<TmdbItem | null>(
+    null
+  )
 
-  const currentSeason = Number(season) || 1
-  const currentEpisode = Number(episode) || 1
+  const [
+    episodes,
+    setEpisodes
+  ] = useState<any[]>([])
 
-  const embedUrl = `https://player.videasy.net/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914&overlay=true&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true`
+  const [
+    sidebarOpen,
+    setSidebarOpen
+  ] = useState(false)
+
+  const [
+    selectedServer,
+    setSelectedServer
+  ] = useState(() => {
+    return (
+      localStorage.getItem(
+        `server_tv_${id}`
+      ) || 'MAIN 1'
+    )
+  })
+
+  const numId =
+    Number(id)
+
+  const currentSeason =
+    Number(season) || 1
+
+  const currentEpisode =
+    Number(episode) || 1
+
+  const tvServers = {
+    'MAIN 1':
+      `https://player.videasy.net/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914&overlay=true&autoplayNextEpisode=true`,
+
+    'MAIN 2':
+      `https://vidsrc.wtf/1/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+
+    'MAIN 3':
+      `https://vidup.to/tv/${id}/${currentSeason}/${currentEpisode}?autoPlay=true&theme=E50914&hideServer=true`,
+
+    'MAIN 4':
+      `https://vidlink.pro/tv/${id}/${currentSeason}/${currentEpisode}?primaryColor=E50914&title=false&poster=false`,
+
+    'MAIN 5':
+      `https://vidrock.ru/tv/${id}/${currentSeason}/${currentEpisode}?autoplay=true&autonext=true&episodeselector=false&theme=E50914&download=false`,
+
+    'MAIN 6':
+      `https://player.vidzee.wtf/embed/tv/${id}/${currentSeason}/${currentEpisode}`,
+
+    MULTILANGUAGE:
+      `https://vidsrc.wtf/2/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+
+    'PREMIUM EMBEDS':
+      `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`
+  }
+
+  const embedUrl =
+    tvServers[
+      selectedServer as keyof typeof tvServers
+    ]
+
+  /* ─────────────────────────
+     SAVE SERVER
+  ───────────────────────── */
+
+  useEffect(() => {
+    localStorage.setItem(
+      `server_tv_${id}`,
+      selectedServer
+    )
+  }, [
+    selectedServer,
+    id
+  ])
+
+  /* ─────────────────────────
+     LOAD EPISODES
+  ───────────────────────── */
+
+  useEffect(() => {
+    getSeasonDetails(
+      numId,
+      currentSeason
+    )
+      .then(setEpisodes)
+      .catch(() => {})
+  }, [
+    numId,
+    currentSeason
+  ])
+
+  /* ─────────────────────────
+     LOAD SHOW
+  ───────────────────────── */
 
   useEffect(() => {
     if (!id) return
 
-    getFullDetails(numId, 'tv')
+    getFullDetails(
+      numId,
+      'tv'
+    )
       .then(s => {
         setShow(s)
       })
       .catch(() => {})
-  }, [id])
+  }, [
+    id,
+    numId
+  ])
+
+  /* ─────────────────────────
+     PLAYER EVENTS
+  ───────────────────────── */
 
   useEffect(() => {
     if (!show) return
 
-    const handler = (event: MessageEvent) => {
-      if (typeof event.data !== 'string') return
-
+    const handler = (
+      event: MessageEvent
+    ) => {
       try {
-        const msg = JSON.parse(event.data)
+        const msg =
+          typeof event.data ===
+          'string'
+            ? JSON.parse(
+                event.data
+              )
+            : event.data
 
-       if (
-  (msg?.type === 'PLAYER_EVENT' ||
-    msg?.type === 'progress') &&
-  msg.data
-) {
+        /* ─────────────────────
+           MEDIA_DATA
+        ───────────────────── */
+
+        if (
+          msg?.type ===
+            'MEDIA_DATA' &&
+          msg.data
+        ) {
+          const media =
+            Object.values(
+              msg.data
+            )[0] as any
+
+          if (!media) return
+
+          saveProgress({
+            id:
+              Number(
+                media.id
+              ) || numId,
+
+            mediaType:
+              media.type ||
+              'tv',
+
+            title:
+              media.title ||
+              show.title,
+
+            poster:
+              media.poster_path
+                ? `https://image.tmdb.org/t/p/w500${media.poster_path}`
+                : show.poster,
+
+            backdrop:
+              media.backdrop_path
+                ? `https://image.tmdb.org/t/p/original${media.backdrop_path}`
+                : show.backdrop,
+
+            progress:
+              Math.round(
+                ((media.progress
+                  ?.watched ||
+                  0) /
+                  (media.progress
+                    ?.duration ||
+                    1)) *
+                  100
+              ),
+
+            timestamp:
+              media.progress
+                ?.watched ||
+              0,
+
+            duration:
+              media.progress
+                ?.duration ||
+              0,
+
+            season:
+              media.last_season_watched
+                ? Number(
+                    media.last_season_watched
+                  )
+                : currentSeason,
+
+            episode:
+              media.last_episode_watched
+                ? Number(
+                    media.last_episode_watched
+                  )
+                : currentEpisode
+          })
+        }
+
+        /* ─────────────────────
+           PLAYER_EVENT
+        ───────────────────── */
+
+        if (
+          (msg?.type ===
+            'PLAYER_EVENT' ||
+            msg?.type ===
+              'progress') &&
+          msg.data
+        ) {
           const {
-  event: evType,
-  currentTime,
-  duration,
-  progress,
-  timestamp
-} = msg.data
+            event: evType,
+            currentTime,
+            duration,
+            progress,
+            timestamp
+          } = msg.data
 
           if (
-            (evType === 'timeupdate' ||
-              evType === 'pause' ||
-              evType === 'ended') &&
+            (evType ===
+              'timeupdate' ||
+              evType ===
+                'pause' ||
+              evType ===
+                'ended') &&
             duration > 0
           ) {
             saveProgress({
               id: numId,
-              mediaType: 'tv',
-              title: show.title,
-              poster: show.poster,
-              backdrop: show.backdrop,
-              progress: Math.round(progress || 0),
+
+              mediaType:
+                'tv',
+
+              title:
+                show.title,
+
+              poster:
+                show.poster,
+
+              backdrop:
+                show.backdrop,
+
+              progress:
+                Math.round(
+                  progress || 0
+                ),
+
               timestamp:
-  currentTime ||
-  timestamp ||
-  0,
+                currentTime ||
+                timestamp ||
+                0,
+
               duration,
-              season: currentSeason,
-              episode: currentEpisode
+
+              season:
+                currentSeason,
+
+              episode:
+                currentEpisode
             })
           }
         }
       } catch {}
     }
 
-    window.addEventListener('message', handler)
+    window.addEventListener(
+      'message',
+      handler
+    )
 
     return () =>
-      window.removeEventListener('message', handler)
-  }, [show, numId, currentSeason, currentEpisode])
+      window.removeEventListener(
+        'message',
+        handler
+      )
+  }, [
+    show,
+    numId,
+    currentSeason,
+    currentEpisode,
+    selectedServer
+  ])
 
   return (
     <div
       style={{
         position: 'fixed',
+
         inset: 0,
+
         width: '100vw',
+
         height: '100vh',
-        background: '#000',
-        overflow: 'hidden',
+
+        background:
+          '#000',
+
+        overflow:
+          'hidden',
+
         zIndex: 9999
       }}
     >
-<button
-  onClick={() => window.history.back()}
-  style={{
-    position: 'absolute',
-    top: 18,
-    left: 18,
+      {/* Back Button */}
 
-    zIndex: 10000,
+      <button
+        onClick={() => {
+          window.location.href =
+            '/'
+        }}
+        style={{
+          position:
+            'absolute',
 
-    width: 48,
-    height: 48,
+          top: 18,
 
-    borderRadius: '50%',
+          left: 18,
 
-    border: 'none',
+          zIndex: 10000,
 
-    background:
-      'rgba(0,0,0,0.55)',
+          width: 48,
 
-    backdropFilter: 'blur(8px)',
+          height: 48,
 
-    color: 'white',
+          borderRadius:
+            '50%',
 
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+          border: 'none',
 
-    cursor: 'pointer',
+          background:
+            'rgba(0,0,0,0.55)',
 
-    transition: '0.2s'
-  }}
+          backdropFilter:
+            'blur(8px)',
 
-  onMouseEnter={e => {
-    e.currentTarget.style.background =
-      'rgba(229,9,20,0.9)'
-  }}
+          color: 'white',
 
-  onMouseLeave={e => {
-    e.currentTarget.style.background =
-      'rgba(0,0,0,0.55)'
-  }}
->
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth="2.5"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M15 19l-7-7 7-7"
-    />
-  </svg>
-</button>
+          display: 'flex',
 
+          alignItems:
+            'center',
 
+          justifyContent:
+            'center',
 
-     <iframe
-  src={embedUrl}
+          cursor:
+            'pointer'
+        }}
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="2.5"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M15 19l-7-7 7-7"
+          />
+        </svg>
+      </button>
 
-  referrerPolicy="origin"
+      {/* Player */}
 
-  style={{
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    border: 'none',
-    background: '#000'
-  }}
+      <iframe
+        src={embedUrl}
+        referrerPolicy="no-referrer-when-downgrade"
+        style={{
+          position:
+            'absolute',
 
-  allowFullScreen
+          inset: 0,
 
-  allow="autoplay; fullscreen; picture-in-picture"
+          width: '100%',
 
-  title={show?.title || 'TV Show'}
-/>
+          height: '100%',
+
+          border: 'none',
+
+          background:
+            '#000'
+        }}
+        allowFullScreen
+        allow="
+          autoplay;
+          fullscreen;
+          picture-in-picture;
+          encrypted-media;
+          clipboard-write
+        "
+        title={
+          show?.title ||
+          'TV Show'
+        }
+      />
+
+      {/* Sidebar */}
+
+      <PlayerSidebar
+        open={sidebarOpen}
+        setOpen={
+          setSidebarOpen
+        }
+        selectedServer={
+          selectedServer
+        }
+        setSelectedServer={
+          setSelectedServer
+        }
+        isTv={true}
+        seasons={
+          (show as any)
+            ?.seasons
+        }
+        currentSeason={
+          currentSeason
+        }
+        currentEpisode={
+          currentEpisode
+        }
+        episodes={
+          episodes
+        }
+        onSeasonChange={season => {
+          navigate(
+            `/watch/tv/${id}/${season}/1`
+          )
+        }}
+        onEpisodeChange={episode => {
+          navigate(
+            `/watch/tv/${id}/${currentSeason}/${episode}`
+          )
+        }}
+      />
     </div>
   )
 }

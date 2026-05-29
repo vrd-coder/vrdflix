@@ -1,4 +1,8 @@
-// ── Auth ──────────────────────────────────────────────────────────────────────
+
+/* ─────────────────────────────
+   AUTH
+───────────────────────────── */
+
 export interface User {
   name: string
   email: string
@@ -21,32 +25,35 @@ export function getUser(): User | null {
   }
 }
 
-export function setUser(u: User) {
+export function setUser(
+  u: User
+) {
   localStorage.setItem(
     'vrdflix_user',
     JSON.stringify(u)
   )
+
+  window.dispatchEvent(
+    new Event('storage')
+  )
 }
+
+/* 🔥 FIXED */
 
 export function clearUser() {
   localStorage.removeItem(
     'vrdflix_user'
   )
 
-  localStorage.removeItem(
-    'vrdflix_watchlist'
-  )
-
-  localStorage.removeItem(
-    'vrdflix_history'
-  )
-
-  localStorage.removeItem(
-    'vrdflix_notifications'
+  window.dispatchEvent(
+    new Event('storage')
   )
 }
 
-// ── Imports ───────────────────────────────────────────────────────────────────
+/* ─────────────────────────────
+   IMPORTS
+───────────────────────────── */
+
 import type {
   TmdbItem
 } from './tmdb'
@@ -60,7 +67,10 @@ import {
   saveCloudHistory
 } from './cloud'
 
-// ── Watchlist ─────────────────────────────────────────────────────────────────
+/* ─────────────────────────────
+   WATCHLIST
+───────────────────────────── */
+
 export function getWatchlist(): TmdbItem[] {
   try {
     return JSON.parse(
@@ -73,16 +83,21 @@ export function getWatchlist(): TmdbItem[] {
   }
 }
 
-export function toggleWatchlist(
+export async function toggleWatchlist(
   item: TmdbItem
-): boolean {
-  const list = getWatchlist()
+): Promise<boolean> {
+  const list =
+    getWatchlist()
 
-  const idx = list.findIndex(
-    i =>
-      i.id === item.id &&
-      i.mediaType === item.mediaType
-  )
+  const idx =
+    list.findIndex(
+      i =>
+        i.id === item.id &&
+        i.mediaType ===
+          item.mediaType
+    )
+
+  /* REMOVE */
 
   if (idx >= 0) {
     list.splice(idx, 1)
@@ -92,8 +107,14 @@ export function toggleWatchlist(
       JSON.stringify(list)
     )
 
-    if (auth.currentUser) {
-      saveCloudWatchlist(
+    window.dispatchEvent(
+      new Event('storage')
+    )
+
+    if (
+      auth.currentUser
+    ) {
+      await saveCloudWatchlist(
         auth.currentUser.uid,
         list
       )
@@ -102,6 +123,8 @@ export function toggleWatchlist(
     return false
   }
 
+  /* ADD */
+
   list.unshift(item)
 
   localStorage.setItem(
@@ -109,8 +132,14 @@ export function toggleWatchlist(
     JSON.stringify(list)
   )
 
-  if (auth.currentUser) {
-    saveCloudWatchlist(
+  window.dispatchEvent(
+    new Event('storage')
+  )
+
+  if (
+    auth.currentUser
+  ) {
+    await saveCloudWatchlist(
       auth.currentUser.uid,
       list
     )
@@ -130,11 +159,16 @@ export function isInWatchlist(
   )
 }
 
-// ── Continue Watching ─────────────────────────────────────────────────────────
+/* ─────────────────────────────
+   CONTINUE WATCHING
+───────────────────────────── */
+
 export interface WatchProgress {
   id: number
 
-  mediaType: 'movie' | 'tv'
+  mediaType:
+    | 'movie'
+    | 'tv'
 
   title: string
 
@@ -168,12 +202,13 @@ export function getWatchHistory(): WatchProgress[] {
 export function saveProgress(
   p: WatchProgress
 ) {
-  const list = getWatchHistory()
-    .filter(
+  const list =
+    getWatchHistory().filter(
       i =>
         !(
           i.id === p.id &&
-          i.mediaType === p.mediaType
+          i.mediaType ===
+            p.mediaType
         )
     )
 
@@ -187,7 +222,13 @@ export function saveProgress(
     JSON.stringify(final)
   )
 
-  if (auth.currentUser) {
+  window.dispatchEvent(
+    new Event('storage')
+  )
+
+  if (
+    auth.currentUser
+  ) {
     saveCloudHistory(
       auth.currentUser.uid,
       final
@@ -208,7 +249,10 @@ export function getProgress(
   )
 }
 
-// ── Notifications ─────────────────────────────────────────────────────────────
+/* ─────────────────────────────
+   NOTIFICATIONS
+───────────────────────────── */
+
 export interface Notification {
   id: string
 
@@ -238,7 +282,9 @@ export function getNotifications(): Notification[] {
 export function addNotification(
   n: Omit<
     Notification,
-    'id' | 'time' | 'read'
+    'id' |
+    'time' |
+    'read'
   >
 ) {
   const list =
@@ -247,9 +293,11 @@ export function addNotification(
   list.unshift({
     ...n,
 
-    id: Date.now().toString(),
+    id:
+      Date.now().toString(),
 
-    time: Date.now(),
+    time:
+      Date.now(),
 
     read: false
   })
@@ -260,18 +308,28 @@ export function addNotification(
       list.slice(0, 20)
     )
   )
+
+  window.dispatchEvent(
+    new Event('storage')
+  )
 }
 
 export function markAllRead() {
   const list =
-    getNotifications().map(n => ({
-      ...n,
-      read: true
-    }))
+    getNotifications().map(
+      n => ({
+        ...n,
+        read: true
+      })
+    )
 
   localStorage.setItem(
     'vrdflix_notifications',
     JSON.stringify(list)
+  )
+
+  window.dispatchEvent(
+    new Event('storage')
   )
 }
 
