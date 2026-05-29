@@ -51,27 +51,33 @@ export default function HomePage() {
       const existing =
         getNotifications()
 
-      releases.forEach(item => {
-        const alreadyExists =
-          existing.some(
-            n =>
-              n.title === item.title
-          )
+  
+releases.forEach(item => {
+  if (!item.poster) {
+    return
+  }
 
-        if (!alreadyExists) {
-          addNotification({
-            title: item.title,
+  const alreadyExists =
+    existing.some(
+      n =>
+        n.title === item.title
+    )
 
-            message: `${
-              item.mediaType === 'movie'
-                ? 'Movie'
-                : 'TV Show'
-            } released today`,
+  if (!alreadyExists) {
+    addNotification({
+      title: item.title,
 
-            poster: item.poster
-          })
-        }
-      })
+      message: `${
+        item.mediaType ===
+        'movie'
+          ? 'Movie'
+          : 'TV Show'
+      } released today`,
+
+      poster: item.poster
+    })
+  }
+})
     } catch {}
   }
 
