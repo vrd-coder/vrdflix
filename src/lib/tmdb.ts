@@ -1,12 +1,16 @@
-const BASE = 'https://api.themoviedb.org/3'
+const BASE = '/api/tmdb'
 export const IMG = (p: string | null, size = 'w500') =>
   p ? `https://image.tmdb.org/t/p/${size}${p}` : ''
 
 async function tmdb(path: string): Promise<any> {
-  const key = import.meta.env.VITE_TMDB_KEY as string
-  if (!key) throw new Error('Missing VITE_TMDB_KEY — add it in .env or Vercel settings')
+  
   const sep = path.includes('?') ? '&' : '?'
-  const res = await fetch(`${BASE}${path}${sep}api_key=${key}`)
+  
+const res = await fetch(
+  `${BASE}?path=${encodeURIComponent(
+    path
+  )}`
+)
   if (!res.ok) {
   console.error(
     'TMDB Error:',
