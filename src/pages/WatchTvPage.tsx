@@ -345,7 +345,7 @@ export default function WatchTvPage() {
 
         width: '100vw',
 
-        height: '100vh',
+        height: '100dvh',
 
         background:
           '#000',
@@ -432,7 +432,7 @@ export default function WatchTvPage() {
 
           width: '100%',
 
-          height: '100%',
+          height: '100dvh',
 
           border: 'none',
 
