@@ -393,7 +393,7 @@ export default function WatchMoviePage() {
           fullscreen;
           picture-in-picture;
           encrypted-media;
-          clipboard-write
+      
         "
         title={
           movie?.title ||

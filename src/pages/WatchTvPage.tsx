@@ -444,7 +444,7 @@ export default function WatchTvPage() {
           fullscreen;
           picture-in-picture;
           encrypted-media;
-          clipboard-write
+          
         "
         title={
           show?.title ||
