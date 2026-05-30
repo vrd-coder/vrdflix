@@ -423,7 +423,6 @@ export default function WatchTvPage() {
 
       <iframe
         src={embedUrl}
-        referrerPolicy="no-referrer-when-downgrade"
         style={{
           position:
             'absolute',

@@ -372,7 +372,6 @@ export default function WatchMoviePage() {
 
       <iframe
         src={embedUrl}
-        referrerPolicy="no-referrer-when-downgrade"
         style={{
           position:
             'absolute',
