@@ -145,7 +145,7 @@ releases.forEach(item => {
               onExplore={() => openExplore('Horror Movies', 27, 'movie')} />
             <Row title="Sci-Fi Movies" items={data.scifi} onInfo={openInfo}
               onExplore={() => openExplore('Sci-Fi Movies', 878, 'movie')} />
-            <Row title="Anime" items={data.anime} badge="🔥" onInfo={openInfo}
+            <Row title="Anime" items={data.anime} onInfo={openInfo}
               onExplore={() => openExplore('Anime', 16, 'tv')} />
             <Row title="Top Rated TV Shows" items={data.topRatedTv} onInfo={openInfo}
               onExplore={() => openExplore('Top Rated TV Shows', 18, 'tv')} />

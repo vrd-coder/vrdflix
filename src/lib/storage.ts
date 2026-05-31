@@ -189,19 +189,90 @@ export interface WatchProgress {
 
 export function getWatchHistory(): WatchProgress[] {
   try {
+    const deleted =
+      getDeletedHistoryKeys()
+
     return JSON.parse(
       localStorage.getItem(
         'vrdflix_history'
       ) || '[]'
+    ).filter(
+      (item: WatchProgress) =>
+        !deleted.has(
+          historyKey(item)
+        )
     )
   } catch {
     return []
   }
 }
 
+function historyKey(
+  item: Pick<
+    WatchProgress,
+    'id' | 'mediaType'
+  >
+) {
+  return `${item.mediaType}-${item.id}`
+}
+
+function getDeletedHistoryKeys() {
+  try {
+    return new Set<string>(
+      JSON.parse(
+        localStorage.getItem(
+          'vrdflix_history_deleted'
+        ) || '[]'
+      )
+    )
+  } catch {
+    return new Set<string>()
+  }
+}
+
+export function markHistoryDeleted(
+  item: Pick<
+    WatchProgress,
+    'id' | 'mediaType'
+  >
+) {
+  const deleted =
+    getDeletedHistoryKeys()
+
+  deleted.add(
+    historyKey(item)
+  )
+
+  localStorage.setItem(
+    'vrdflix_history_deleted',
+    JSON.stringify([...deleted])
+  )
+}
+
+function clearHistoryDeleted(
+  item: Pick<
+    WatchProgress,
+    'id' | 'mediaType'
+  >
+) {
+  const deleted =
+    getDeletedHistoryKeys()
+
+  deleted.delete(
+    historyKey(item)
+  )
+
+  localStorage.setItem(
+    'vrdflix_history_deleted',
+    JSON.stringify([...deleted])
+  )
+}
+
 export function saveProgress(
   p: WatchProgress
 ) {
+  clearHistoryDeleted(p)
+
   const list =
     getWatchHistory().filter(
       i =>

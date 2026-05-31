@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Play, ChevronLeft, ChevronRight, X, RotateCcw } from 'lucide-react'
-import { getWatchHistory, saveProgress } from '../lib/storage'
+import { getWatchHistory, markHistoryDeleted } from '../lib/storage'
 import type { WatchProgress } from '../lib/storage'
 import { auth } from '../lib/firebase'
 
@@ -40,6 +40,8 @@ export default function ContinueWatching({ version }: Props) {
       ])
   )
 
+  markHistoryDeleted(item)
+
   const updatedList =
     getWatchHistory().filter(
       i =>
@@ -53,6 +55,10 @@ export default function ContinueWatching({ version }: Props) {
   localStorage.setItem(
     'vrdflix_history',
     JSON.stringify(updatedList)
+  )
+
+  window.dispatchEvent(
+    new Event('storage')
   )
 
   if (auth.currentUser) {
@@ -76,9 +82,15 @@ export default function ContinueWatching({ version }: Props) {
         )
     )
 
+  markHistoryDeleted(item)
+
   localStorage.setItem(
     'vrdflix_history',
     JSON.stringify(updatedList)
+  )
+
+  window.dispatchEvent(
+    new Event('storage')
   )
 
   if (auth.currentUser) {
@@ -128,7 +140,9 @@ export default function ContinueWatching({ version }: Props) {
         style={{ display: 'flex', gap: '0.625rem', overflowX: 'auto', padding: '0.5rem clamp(1rem, 4vw, 3rem)' }}>
         {items.map(item => {
           const key = `${item.mediaType}-${item.id}`
-          const pct = Math.min(Math.round((item.timestamp / item.duration) * 100), 99)
+          const pct = item.duration
+            ? Math.min(Math.round((item.timestamp / item.duration) * 100), 99)
+            : Math.min(Math.max(Math.round(item.progress || 2), 2), 99)
           const isHov = hovered === key
           const label = item.mediaType === 'tv' && item.season && item.episode ? `S${item.season}E${item.episode}` : ''
 

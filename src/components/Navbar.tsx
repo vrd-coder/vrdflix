@@ -184,6 +184,7 @@ const removeHistory = (term: string) => {
                 { label: 'Movies', href: '/movies' },
                 { label: 'Anime', href: 'https://www.enma.lol/', external: true },
                 { label: 'My List', action: openMyList },
+                { label: 'Browse by Languages', href: '/browse-languages' },
               ].map(({ label, href, external, action }, i) => (
                 <li key={label}>
                   {action ? (

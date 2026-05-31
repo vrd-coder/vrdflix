@@ -282,6 +282,89 @@ export default function WatchMoviePage() {
     selectedServer
   ])
 
+  useEffect(() => {
+    if (!movie) return
+
+    const startedAt =
+      Date.now()
+
+    const initialProgress =
+      getProgress(
+        numId,
+        'movie'
+      )
+
+    const initialTimestamp =
+      initialProgress?.timestamp || 0
+
+    const duration =
+      movie.runtime
+        ? movie.runtime * 60
+        : initialProgress?.duration || 0
+
+    const saveFallbackProgress = () => {
+      const elapsed =
+        Math.floor(
+          (Date.now() - startedAt) /
+            1000
+        )
+
+      const existing =
+        getProgress(
+          numId,
+          'movie'
+        )
+
+      const timestamp =
+        Math.max(
+          existing?.timestamp || 0,
+          initialTimestamp + elapsed
+        )
+
+      saveProgress({
+        id: numId,
+        mediaType: 'movie',
+        title: movie.title,
+        poster: movie.poster,
+        backdrop: movie.backdrop,
+        progress: duration
+          ? Math.min(
+              99,
+              Math.max(
+                2,
+                Math.round(
+                  (timestamp / duration) *
+                    100
+                )
+              )
+            )
+          : Math.max(
+              existing?.progress || 0,
+              2
+            ),
+        timestamp,
+        duration
+      })
+    }
+
+    const timer =
+      window.setInterval(
+        saveFallbackProgress,
+        15000
+      )
+
+    saveFallbackProgress()
+
+    return () => {
+      window.clearInterval(timer)
+      saveFallbackProgress()
+    }
+  }, [
+    movie,
+    numId,
+    selectedServer
+  ])
+
   return (
     <div
       style={{

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useNavigate } from 'react-router-dom'
-import { X, Home, Film, Tv, Star, Bookmark, User, LogOut, ExternalLink } from 'lucide-react'
+import { X, Home, Film, Tv, Star, Bookmark, User, LogOut, ExternalLink, Languages } from 'lucide-react'
 import { getUser, clearUser } from '../lib/storage'
 
 interface Props {
@@ -99,6 +99,12 @@ export default function MobileMenu({ onClose, onAuthClick }: Props) {
     icon: <Bookmark size={18} />,
     label: 'My List',
     action: () => go('/my-list')
+  },
+
+  {
+    icon: <Languages size={18} />,
+    label: 'Browse by Languages',
+    action: () => go('/browse-languages')
   },
 ].map(({ icon, label, action, external }) => (
             <button key={label} onClick={action}

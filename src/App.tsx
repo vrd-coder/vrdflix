@@ -8,6 +8,7 @@ import ProfilePage from './pages/ProfilePage'
 
 import MoviesPage from './pages/MoviesPage'
 import TvShowsPage from './pages/TvShowsPage'
+import BrowseLanguagesPage from './pages/BrowseLanguagesPage'
 import PwaInstallPrompt from './components/PwaInstallPrompt'
 import FaqPage from './pages/FaqPage'
 import PricingPage from './pages/PricingPage'
@@ -45,6 +46,11 @@ export default function App() {
         <Route
           path="/my-list"
           element={<MyListPage />}
+        />
+
+        <Route
+          path="/browse-languages"
+          element={<BrowseLanguagesPage />}
         />
 
         <Route

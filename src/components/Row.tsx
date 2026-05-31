@@ -23,12 +23,21 @@ export default function Row({ title, items, badge, top10, landscape, onInfo, onE
     else navigate(`/watch/tv/${item.id}/1/1`)
   }
 
-  if (!items.length) return null
-  const cardW = landscape ? 'clamp(200px, 22vw, 280px)' : top10 ? 'clamp(140px, 16vw, 200px)' : 'clamp(130px, 15vw, 185px)'
+  const visibleItems = top10 ? items.slice(0, 10) : items
+
+  if (!visibleItems.length) return null
+  const cardW = landscape ? 'clamp(200px, 22vw, 280px)' : top10 ? 'clamp(125px, 12vw, 170px)' : 'clamp(130px, 15vw, 185px)'
   const cardAR = landscape ? '16/9' : '2/3'
+  const isRecentlyAdded = (item: TmdbItem) => {
+    if (item.mediaType !== 'movie' || !item.releaseDate) return false
+    const releasedAt = new Date(`${item.releaseDate}T00:00:00`).getTime()
+    if (Number.isNaN(releasedAt)) return false
+    const days = (Date.now() - releasedAt) / (1000 * 60 * 60 * 24)
+    return days >= 0 && days <= 45
+  }
 
   return (
-    <section style={{ position: 'relative', padding: '0.5rem 0 1.25rem' }}>
+    <section className="content-row" style={{ position: 'relative', padding: '0.5rem 0 1.25rem' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0 clamp(1rem, 4vw, 3rem)', marginBottom: top10 ? '1.25rem' : '0.75rem' }}>
         <h2 style={{ fontSize: 'clamp(1rem, 2vw, 1.2rem)', fontWeight: 700, color: 'var(--fg)' }}>{title}</h2>
@@ -44,44 +53,45 @@ export default function Row({ title, items, badge, top10, landscape, onInfo, onE
       </div>
 
       {/* Left arrow */}
-      <div style={{ position: 'absolute', left: 0, top: 40, bottom: 0, zIndex: 10, display: 'flex', alignItems: 'center' }}>
+      <div className="row-nav-wrap row-nav-left" style={{ position: 'absolute', left: 0, top: 40, bottom: 0, zIndex: 10, display: 'flex', alignItems: 'center' }}>
         <button onClick={() => scroll(-1)}
-          style={{ background: 'linear-gradient(90deg, rgba(10,10,15,0.95), transparent)', border: 'none', color: 'var(--fg)', cursor: 'pointer', height: '100%', width: 52, display: 'flex', alignItems: 'center', paddingLeft: 6, opacity: 0, transition: 'opacity 0.2s' }}
-          onMouseEnter={e => (e.currentTarget.style.opacity = '1')} onMouseLeave={e => (e.currentTarget.style.opacity = '0')}>
-          <div style={{ background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)', borderRadius: '50%', width: 34, height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)' }}><ChevronLeft size={17} /></div>
+          className="row-nav-btn">
+          <ChevronLeft size={34} strokeWidth={2.6} />
         </button>
       </div>
 
       {/* Cards */}
       <div ref={ref} className="row-scroll"
-        style={{ display: 'flex', gap: top10 ? 0 : '0.5rem', overflowX: 'auto', padding: `0.5rem clamp(1rem, 4vw, 3rem)`, cursor: 'grab' }}
+        style={{ display: 'flex', gap: top10 ? 'clamp(0.75rem, 2vw, 1.35rem)' : '0.5rem', overflowX: 'auto', overflowY: 'hidden', padding: top10 ? '0.5rem clamp(2rem, 5vw, 4rem)' : '0.5rem clamp(1rem, 4vw, 3rem)', cursor: 'grab', touchAction: 'pan-y', overscrollBehaviorX: 'contain', userSelect: 'none' }}
         onMouseDown={e => {
           const el = ref.current!; let startX = e.pageX - el.offsetLeft; let scrollLeft = el.scrollLeft
           const onMove = (ev: MouseEvent) => { el.scrollLeft = scrollLeft - (ev.pageX - el.offsetLeft - startX) }
           const onUp = () => { el.removeEventListener('mousemove', onMove); el.removeEventListener('mouseup', onUp) }
           el.addEventListener('mousemove', onMove); el.addEventListener('mouseup', onUp)
         }}>
-        {items.map((item, idx) => {
+        {visibleItems.map((item, idx) => {
           const progress = getProgress(item.id, item.mediaType)
           const pct = progress ? (progress.timestamp / progress.duration) * 100 : 0
 
           return (
             <div key={`${item.mediaType}-${item.id}`}
-              style={{ position: 'relative', flexShrink: 0, display: 'flex', alignItems: 'flex-end', marginLeft: top10 && idx > 0 ? '-1.5rem' : 0 }}>
+              className={top10 ? `top10-item ${idx === 0 ? 'top10-first' : ''} ${idx === 9 ? 'top10-ten' : ''}` : undefined}
+              style={{ position: 'relative', flexShrink: 0, display: 'flex', alignItems: 'flex-end' }}>
 
               {/* Top10 number */}
               {top10 && (
-                <div style={{ fontFamily: "'Bebas Neue'", fontSize: 'clamp(5rem, 10vw, 8rem)', lineHeight: 1, color: 'transparent', WebkitTextStroke: '2px rgba(255,255,255,0.2)', userSelect: 'none', zIndex: 1, flexShrink: 0, width: '1.2em', textAlign: 'right', paddingRight: 4 }}>{idx + 1}</div>
+                <div className="top10-rank">{idx + 1}</div>
               )}
 
               {/* Card */}
               <div onClick={() => onInfo ? onInfo(item) : goWatch(item)}
+                className="row-media-card"
                 onMouseEnter={() => setHovered(item.id)}
                 onMouseLeave={() => setHovered(null)}
                 style={{
                   position: 'relative', flexShrink: 0, width: cardW, aspectRatio: cardAR,
                   borderRadius: 8, overflow: 'hidden', cursor: 'pointer', background: 'var(--bg3)', zIndex: 2,
-                  transform: hovered === item.id ? 'scale(1.07) translateY(-4px)' : 'scale(1)',
+                  transform: hovered === item.id ? (top10 ? 'scale(1.045)' : 'scale(1.07) translateY(-4px)') : 'scale(1)',
                   transition: 'transform 0.25s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.25s',
                   boxShadow: hovered === item.id ? '0 16px 48px rgba(0,0,0,0.7)' : 'none',
                 }}>
@@ -98,9 +108,21 @@ export default function Row({ title, items, badge, top10, landscape, onInfo, onE
                 )}
 
                 {/* Type badge — BOTH movie and series */}
-                <div style={{ position: 'absolute', top: 6, left: 6, background: item.mediaType === 'tv' ? 'rgba(229,9,20,0.88)' : 'rgba(20,20,40,0.82)', backdropFilter: 'blur(4px)', padding: '1px 5px', borderRadius: 3, fontSize: '0.55rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                <div className="row-card-badge" style={{ position: 'absolute', top: 6, left: 6, background: item.mediaType === 'tv' ? 'rgba(229,9,20,0.88)' : 'rgba(20,20,40,0.82)', backdropFilter: 'blur(4px)', padding: '1px 5px', borderRadius: 3, fontSize: '0.55rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
                   {item.mediaType === 'tv' ? 'SERIES' : 'MOVIE'}
                 </div>
+
+                {item.mediaType === 'tv' && item.newEpisode && (
+                  <div className={`new-episode-badge ${landscape ? 'is-landscape' : ''}`}>
+                    New Episode
+                  </div>
+                )}
+
+                {isRecentlyAdded(item) && (
+                  <div className={`new-episode-badge recently-added-badge ${landscape ? 'is-landscape' : ''}`}>
+                    Recently Added
+                  </div>
+                )}
 
                 {/* Hover overlay */}
                 <div style={{
@@ -138,11 +160,10 @@ export default function Row({ title, items, badge, top10, landscape, onInfo, onE
       </div>
 
       {/* Right arrow */}
-      <div style={{ position: 'absolute', right: 0, top: 40, bottom: 0, zIndex: 10, display: 'flex', alignItems: 'center' }}>
+      <div className="row-nav-wrap row-nav-right" style={{ position: 'absolute', right: 0, top: 40, bottom: 0, zIndex: 10, display: 'flex', alignItems: 'center' }}>
         <button onClick={() => scroll(1)}
-          style={{ background: 'linear-gradient(270deg, rgba(10,10,15,0.95), transparent)', border: 'none', color: 'var(--fg)', cursor: 'pointer', height: '100%', width: 52, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 6, opacity: 0, transition: 'opacity 0.2s' }}
-          onMouseEnter={e => (e.currentTarget.style.opacity = '1')} onMouseLeave={e => (e.currentTarget.style.opacity = '0')}>
-          <div style={{ background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)', borderRadius: '50%', width: 34, height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)' }}><ChevronRight size={17} /></div>
+          className="row-nav-btn">
+          <ChevronRight size={34} strokeWidth={2.6} />
         </button>
       </div>
     </section>

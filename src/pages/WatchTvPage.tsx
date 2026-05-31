@@ -14,6 +14,7 @@ import {
 } from '../lib/tmdb'
 
 import {
+  getProgress,
   saveProgress
 } from '../lib/storage'
 
@@ -66,6 +67,17 @@ export default function WatchTvPage() {
     )
   })
 
+  const [
+    serverPreferenceLocked,
+    setServerPreferenceLocked
+  ] = useState(() =>
+    Boolean(
+      localStorage.getItem(
+        `server_tv_${id}`
+      )
+    )
+  )
+
   const numId =
     Number(id)
 
@@ -74,6 +86,27 @@ export default function WatchTvPage() {
 
   const currentEpisode =
     Number(episode) || 1
+
+  const handleSelectServer = (
+    server: string
+  ) => {
+    setServerPreferenceLocked(true)
+    setSelectedServer(server)
+  }
+
+  useEffect(() => {
+    const savedServer =
+      localStorage.getItem(
+        `server_tv_${id}`
+      )
+
+    setServerPreferenceLocked(
+      Boolean(savedServer)
+    )
+    setSelectedServer(
+      savedServer || 'MAIN 1'
+    )
+  }, [id])
 
   const tvServers = {
     'MAIN 1':
@@ -111,11 +144,19 @@ export default function WatchTvPage() {
   ───────────────────────── */
 
   useEffect(() => {
+    if (
+      !serverPreferenceLocked &&
+      selectedServer === 'MAIN 1'
+    ) {
+      return
+    }
+
     localStorage.setItem(
       `server_tv_${id}`,
       selectedServer
     )
   }, [
+    serverPreferenceLocked,
     selectedServer,
     id
   ])
@@ -162,6 +203,19 @@ export default function WatchTvPage() {
 
   useEffect(() => {
     if (!show) return
+
+    const isIndianShow =
+      show.originalLanguage === 'hi' ||
+      show.originCountry?.includes('IN')
+
+    if (
+      isIndianShow &&
+      !serverPreferenceLocked &&
+      selectedServer !== 'MULTILANGUAGE'
+    ) {
+      setSelectedServer('MULTILANGUAGE')
+      return
+    }
 
     const handler = (
       event: MessageEvent
@@ -333,6 +387,121 @@ export default function WatchTvPage() {
     numId,
     currentSeason,
     currentEpisode,
+    serverPreferenceLocked,
+    selectedServer
+  ])
+
+  useEffect(() => {
+    if (!show) return
+
+    const startedAt =
+      Date.now()
+
+    const initialProgress =
+      getProgress(
+        numId,
+        'tv'
+      )
+
+    const currentEpisodeData =
+      episodes.find(
+        ep =>
+          Number(
+            ep.episode ||
+              ep.episode_number
+          ) === currentEpisode
+      )
+
+    const initialTimestamp =
+      initialProgress?.season ===
+        currentSeason &&
+      initialProgress?.episode ===
+        currentEpisode
+        ? initialProgress.timestamp
+        : 0
+
+    const duration =
+      (currentEpisodeData?.runtime
+        ? currentEpisodeData.runtime * 60
+        : 0) ||
+      initialProgress?.duration ||
+      0
+
+    const saveFallbackProgress = () => {
+      const elapsed =
+        Math.floor(
+          (Date.now() - startedAt) /
+            1000
+        )
+
+      const existing =
+        getProgress(
+          numId,
+          'tv'
+        )
+
+      const sameEpisode =
+        existing?.season ===
+          currentSeason &&
+        existing?.episode ===
+          currentEpisode
+
+      const timestamp =
+        Math.max(
+          sameEpisode
+            ? existing?.timestamp || 0
+            : 0,
+          initialTimestamp + elapsed
+        )
+
+      saveProgress({
+        id: numId,
+        mediaType: 'tv',
+        title: show.title,
+        poster: show.poster,
+        backdrop: show.backdrop,
+        progress: duration
+          ? Math.min(
+              99,
+              Math.max(
+                2,
+                Math.round(
+                  (timestamp / duration) *
+                    100
+                )
+              )
+            )
+          : sameEpisode
+            ? Math.max(
+                existing?.progress || 0,
+                2
+              )
+            : 2,
+        timestamp,
+        duration,
+        season: currentSeason,
+        episode: currentEpisode
+      })
+    }
+
+    const timer =
+      window.setInterval(
+        saveFallbackProgress,
+        15000
+      )
+
+    saveFallbackProgress()
+
+    return () => {
+      window.clearInterval(timer)
+      saveFallbackProgress()
+    }
+  }, [
+    show,
+    episodes,
+    numId,
+    currentSeason,
+    currentEpisode,
     selectedServer
   ])
 
@@ -463,7 +632,7 @@ export default function WatchTvPage() {
           selectedServer
         }
         setSelectedServer={
-          setSelectedServer
+          handleSelectServer
         }
         isTv={true}
         seasons={
