@@ -197,11 +197,11 @@ export default function WatchTvPage() {
       `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
 
     MEGAPLAY:
+      megaplayFallbackUrl ||
       megaplayEmbedUrl ||
       (megaplayLoading
         ? 'about:blank'
-        : megaplayFallbackUrl ||
-          'about:blank')
+        : 'about:blank')
   }
 
   const embedUrl =
@@ -398,6 +398,11 @@ export default function WatchTvPage() {
       return
     }
 
+    if (megaplayFallbackUrl) {
+      setMegaplayLoading(false)
+      return
+    }
+
     setMegaplayLoading(true)
 
     getMegaplayEmbedUrl({
@@ -427,7 +432,8 @@ export default function WatchTvPage() {
     show,
     animeInfo,
     currentEpisode,
-    animeLanguage
+    animeLanguage,
+    megaplayFallbackUrl
   ])
 
   /* ─────────────────────────
