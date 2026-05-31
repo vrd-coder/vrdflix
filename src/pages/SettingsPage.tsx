@@ -42,7 +42,7 @@ export default function SettingsPage() {
             </div>
             <div className="settings-option-copy">
               <h2>Player Ad Shield</h2>
-              <p>Reduces tracking and referrer-based ad targeting on video pages without breaking embedded players.</p>
+              <p>Reduces referrer sharing for embedded players. Some streaming providers may require it to be turned off for playback.</p>
             </div>
             <button
               type="button"
@@ -56,7 +56,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="settings-note">
-            Some third-party servers render ads inside their own player frame. Browsers do not let VRDFLIX edit those cross-origin players directly, and strict sandbox blocking can make servers refuse to load.
+            <strong>Important for anime:</strong> If MegaPlay or anime episodes do not load, turn Player Ad Shield off and refresh the player. Some anime providers require the normal website referrer to verify embedded playback.
           </div>
         </section>
       </main>
