@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useRef,
   useState
 } from 'react'
 
@@ -15,8 +16,16 @@ import {
 
 import {
   getProgress,
+  getSettings,
   saveProgress
 } from '../lib/storage'
+
+import {
+  getMegaplayEmbedUrl,
+  getAnimeStreamInfo,
+  isAnimeSeries,
+  type AnimeStreamInfo
+} from '../lib/anime'
 
 import type {
   TmdbItem
@@ -24,6 +33,8 @@ import type {
 
 import PlayerSidebar
 from '../components/PlayerSidebar'
+
+import PlayerFrameControls from '../components/PlayerFrameControls'
 
 export default function WatchTvPage() {
   const {
@@ -57,6 +68,22 @@ export default function WatchTvPage() {
   ] = useState(false)
 
   const [
+    playerControlsVisible,
+    setPlayerControlsVisible
+  ] = useState(true)
+
+  const [
+    playerAdShield,
+    setPlayerAdShield
+  ] = useState(() => getSettings().playerAdShield)
+
+  const shellRef =
+    useRef<HTMLDivElement>(null)
+
+  const iframeRef =
+    useRef<HTMLIFrameElement>(null)
+
+  const [
     selectedServer,
     setSelectedServer
   ] = useState(() => {
@@ -78,6 +105,32 @@ export default function WatchTvPage() {
     )
   )
 
+  const [
+    animeLanguage,
+    setAnimeLanguage
+  ] = useState<'sub' | 'dub'>(() => {
+    return (
+      localStorage.getItem(
+        `anime_language_${id}`
+      ) as 'sub' | 'dub'
+    ) || 'sub'
+  })
+
+  const [
+    animeInfo,
+    setAnimeInfo
+  ] = useState<AnimeStreamInfo | null>(null)
+
+  const [
+    megaplayEmbedUrl,
+    setMegaplayEmbedUrl
+  ] = useState('')
+
+  const [
+    megaplayLoading,
+    setMegaplayLoading
+  ] = useState(false)
+
   const numId =
     Number(id)
 
@@ -86,6 +139,16 @@ export default function WatchTvPage() {
 
   const currentEpisode =
     Number(episode) || 1
+
+  const isAnime =
+    isAnimeSeries(show)
+
+  const megaplayFallbackUrl =
+    animeInfo?.malId
+      ? `https://megaplay.buzz/stream/mal/${animeInfo.malId}/${currentEpisode}/${animeLanguage}`
+      : animeInfo?.anilistId
+        ? `https://megaplay.buzz/stream/ani/${animeInfo.anilistId}/${currentEpisode}/${animeLanguage}`
+        : ''
 
   const handleSelectServer = (
     server: string
@@ -131,13 +194,100 @@ export default function WatchTvPage() {
       `https://vidsrc.wtf/2/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
 
     'PREMIUM EMBEDS':
-      `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`
+      `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+
+    MEGAPLAY:
+      megaplayEmbedUrl ||
+      (megaplayLoading
+        ? 'about:blank'
+        : megaplayFallbackUrl ||
+          'about:blank')
   }
 
   const embedUrl =
     tvServers[
       selectedServer as keyof typeof tvServers
     ]
+
+  const isVidsrcServer =
+    selectedServer === 'MAIN 2' ||
+    selectedServer === 'MULTILANGUAGE'
+
+  useEffect(() => {
+    const syncSettings = () => {
+      setPlayerAdShield(
+        getSettings().playerAdShield
+      )
+    }
+
+    window.addEventListener(
+      'storage',
+      syncSettings
+    )
+
+    return () => {
+      window.removeEventListener(
+        'storage',
+        syncSettings
+      )
+    }
+  }, [])
+
+  const currentSeasonAnimeEpisodes =
+    (show as any)?.seasons?.find(
+      (item: any) =>
+        Number(item.season) ===
+        currentSeason
+    )?.episodes
+
+  const animeEpisodeCount =
+    currentSeasonAnimeEpisodes ||
+    animeInfo?.episodes ||
+    episodes.length
+
+  const animeNextAiringText =
+    animeInfo?.nextAiringAt
+      ? `Next episode scheduled for ${new Date(
+          animeInfo.nextAiringAt * 1000
+        ).toLocaleString(undefined, {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZoneName: 'short',
+        })}`
+      : ''
+
+  useEffect(() => {
+    if (!isVidsrcServer) {
+      setPlayerControlsVisible(true)
+      return
+    }
+
+    let timer = 0
+
+    const showControls = () => {
+      setPlayerControlsVisible(true)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        setPlayerControlsVisible(false)
+      }, 2600)
+    }
+
+    showControls()
+
+    window.addEventListener('mousemove', showControls)
+    window.addEventListener('touchstart', showControls)
+    window.addEventListener('pointerdown', showControls)
+
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('mousemove', showControls)
+      window.removeEventListener('touchstart', showControls)
+      window.removeEventListener('pointerdown', showControls)
+    }
+  }, [isVidsrcServer, embedUrl])
 
   /* ─────────────────────────
      SAVE SERVER
@@ -160,6 +310,13 @@ export default function WatchTvPage() {
     selectedServer,
     id
   ])
+
+  useEffect(() => {
+    localStorage.setItem(
+      `anime_language_${id}`,
+      animeLanguage
+    )
+  }, [animeLanguage, id])
 
   /* ─────────────────────────
      LOAD EPISODES
@@ -195,6 +352,82 @@ export default function WatchTvPage() {
   }, [
     id,
     numId
+  ])
+
+  useEffect(() => {
+    let cancelled = false
+
+    if (!show || !isAnimeSeries(show)) {
+      setAnimeInfo(null)
+      setMegaplayEmbedUrl('')
+      setMegaplayLoading(false)
+      return
+    }
+
+    if (
+      !serverPreferenceLocked &&
+      selectedServer !== 'MEGAPLAY'
+    ) {
+      setSelectedServer('MEGAPLAY')
+    }
+
+    getAnimeStreamInfo(show.title)
+      .then(info => {
+        if (!cancelled) setAnimeInfo(info)
+      })
+      .catch(() => {
+        if (!cancelled) setAnimeInfo(null)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [
+    show,
+    selectedServer,
+    serverPreferenceLocked
+  ])
+
+  useEffect(() => {
+    let cancelled = false
+
+    setMegaplayEmbedUrl('')
+
+    if (!show || !isAnimeSeries(show)) {
+      setMegaplayLoading(false)
+      return
+    }
+
+    setMegaplayLoading(true)
+
+    getMegaplayEmbedUrl({
+      title: show.title,
+      episode: currentEpisode,
+      language: animeLanguage,
+      malId: animeInfo?.malId,
+      anilistId: animeInfo?.anilistId,
+    })
+      .then(url => {
+        if (!cancelled) {
+          setMegaplayEmbedUrl(url)
+          setMegaplayLoading(false)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMegaplayEmbedUrl('')
+          setMegaplayLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [
+    show,
+    animeInfo,
+    currentEpisode,
+    animeLanguage
   ])
 
   /* ─────────────────────────
@@ -369,6 +602,41 @@ export default function WatchTvPage() {
             })
           }
         }
+
+        if (
+          (msg?.event === 'time' ||
+            msg?.type === 'watching-log' ||
+            msg?.event === 'complete') &&
+          selectedServer === 'MEGAPLAY'
+        ) {
+          const watched =
+            msg.time ||
+            msg.currentTime ||
+            0
+          const duration =
+            msg.duration ||
+            0
+
+          if (duration > 0) {
+            saveProgress({
+              id: numId,
+              mediaType: 'tv',
+              title: show.title,
+              poster: show.poster,
+              backdrop: show.backdrop,
+              progress:
+                msg.percent ||
+                Math.round(
+                  (watched / duration) *
+                    100
+                ),
+              timestamp: watched,
+              duration,
+              season: currentSeason,
+              episode: currentEpisode
+            })
+          }
+        }
       } catch {}
     }
 
@@ -440,6 +708,13 @@ export default function WatchTvPage() {
           'tv'
         )
 
+      if (
+        elapsed < 20 &&
+        !existing
+      ) {
+        return
+      }
+
       const sameEpisode =
         existing?.season ===
           currentSeason &&
@@ -490,8 +765,6 @@ export default function WatchTvPage() {
         15000
       )
 
-    saveFallbackProgress()
-
     return () => {
       window.clearInterval(timer)
       saveFallbackProgress()
@@ -507,6 +780,8 @@ export default function WatchTvPage() {
 
   return (
     <div
+      ref={shellRef}
+      className={isVidsrcServer && !playerControlsVisible ? 'player-controls-idle' : ''}
       style={{
         position: 'fixed',
 
@@ -528,6 +803,7 @@ export default function WatchTvPage() {
       {/* Back Button */}
 
       <button
+        className="player-back-button"
         onClick={() => {
           window.location.href =
             '/'
@@ -591,7 +867,13 @@ export default function WatchTvPage() {
       {/* Player */}
 
       <iframe
+        ref={iframeRef}
         src={embedUrl}
+        referrerPolicy={
+          playerAdShield
+            ? 'no-referrer'
+            : undefined
+        }
         style={{
           position:
             'absolute',
@@ -621,6 +903,22 @@ export default function WatchTvPage() {
         }
       />
 
+      <PlayerFrameControls
+        targetRef={shellRef}
+        iframeRef={iframeRef}
+        show={isVidsrcServer}
+        visible={playerControlsVisible}
+      />
+
+      {isVidsrcServer && !playerControlsVisible && (
+        <button
+          type="button"
+          className="player-wake-layer"
+          aria-label="Show player controls"
+          onClick={() => setPlayerControlsVisible(true)}
+        />
+      )}
+
       {/* Sidebar */}
 
       <PlayerSidebar
@@ -647,6 +945,24 @@ export default function WatchTvPage() {
         }
         episodes={
           episodes
+        }
+        isAnime={
+          isAnime
+        }
+        animeLanguage={
+          animeLanguage
+        }
+        onAnimeLanguageChange={
+          setAnimeLanguage
+        }
+        animeEpisodeCount={
+          animeEpisodeCount
+        }
+        animeNextAiringText={
+          animeNextAiringText
+        }
+        controlsVisible={
+          !isVidsrcServer || playerControlsVisible
         }
         onSeasonChange={season => {
           navigate(

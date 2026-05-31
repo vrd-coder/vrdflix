@@ -200,7 +200,8 @@ export function getWatchHistory(): WatchProgress[] {
       (item: WatchProgress) =>
         !deleted.has(
           historyKey(item)
-        )
+        ) &&
+        !isTinyFallbackProgress(item)
     )
   } catch {
     return []
@@ -268,9 +269,33 @@ function clearHistoryDeleted(
   )
 }
 
+function isTinyFallbackProgress(
+  item: WatchProgress
+) {
+  return (
+    (item.timestamp || 0) < 20 &&
+    (item.progress || 0) <= 2
+  )
+}
+
 export function saveProgress(
   p: WatchProgress
 ) {
+  const existing =
+    getWatchHistory().find(
+      i =>
+        i.id === p.id &&
+        i.mediaType ===
+          p.mediaType
+    )
+
+  if (
+    !existing &&
+    isTinyFallbackProgress(p)
+  ) {
+    return
+  }
+
   clearHistoryDeleted(p)
 
   const list =
@@ -408,4 +433,44 @@ export function getUnreadCount(): number {
   return getNotifications().filter(
     n => !n.read
   ).length
+}
+
+/* ─────────────────────────────
+   SETTINGS
+───────────────────────────── */
+
+export interface AppSettings {
+  playerAdShield: boolean
+}
+
+const DEFAULT_SETTINGS: AppSettings = {
+  playerAdShield: true
+}
+
+export function getSettings(): AppSettings {
+  try {
+    return {
+      ...DEFAULT_SETTINGS,
+      ...JSON.parse(
+        localStorage.getItem(
+          'vrdflix_settings'
+        ) || '{}'
+      )
+    }
+  } catch {
+    return DEFAULT_SETTINGS
+  }
+}
+
+export function saveSettings(
+  settings: AppSettings
+) {
+  localStorage.setItem(
+    'vrdflix_settings',
+    JSON.stringify(settings)
+  )
+
+  window.dispatchEvent(
+    new Event('storage')
+  )
 }

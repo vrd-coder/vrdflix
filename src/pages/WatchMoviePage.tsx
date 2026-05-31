@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useRef,
   useState
 } from 'react'
 
@@ -13,6 +14,7 @@ import {
 
 import {
   getProgress,
+  getSettings,
   saveProgress
 } from '../lib/storage'
 
@@ -21,6 +23,7 @@ import type {
 } from '../lib/tmdb'
 
 import PlayerSidebar from '../components/PlayerSidebar'
+import PlayerFrameControls from '../components/PlayerFrameControls'
 
 export default function WatchMoviePage() {
   const { id } =
@@ -39,6 +42,22 @@ export default function WatchMoviePage() {
     sidebarOpen,
     setSidebarOpen
   ] = useState(false)
+
+  const [
+    playerControlsVisible,
+    setPlayerControlsVisible
+  ] = useState(true)
+
+  const [
+    playerAdShield,
+    setPlayerAdShield
+  ] = useState(() => getSettings().playerAdShield)
+
+  const shellRef =
+    useRef<HTMLDivElement>(null)
+
+  const iframeRef =
+    useRef<HTMLIFrameElement>(null)
 
   const [
     selectedServer,
@@ -101,6 +120,60 @@ export default function WatchMoviePage() {
     movieServers[
       selectedServer as keyof typeof movieServers
     ]
+
+  const isVidsrcServer =
+    selectedServer === 'MAIN 2' ||
+    selectedServer === 'MULTILANGUAGE'
+
+  useEffect(() => {
+    const syncSettings = () => {
+      setPlayerAdShield(
+        getSettings().playerAdShield
+      )
+    }
+
+    window.addEventListener(
+      'storage',
+      syncSettings
+    )
+
+    return () => {
+      window.removeEventListener(
+        'storage',
+        syncSettings
+      )
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isVidsrcServer) {
+      setPlayerControlsVisible(true)
+      return
+    }
+
+    let timer = 0
+
+    const showControls = () => {
+      setPlayerControlsVisible(true)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        setPlayerControlsVisible(false)
+      }, 2600)
+    }
+
+    showControls()
+
+    window.addEventListener('mousemove', showControls)
+    window.addEventListener('touchstart', showControls)
+    window.addEventListener('pointerdown', showControls)
+
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('mousemove', showControls)
+      window.removeEventListener('touchstart', showControls)
+      window.removeEventListener('pointerdown', showControls)
+    }
+  }, [isVidsrcServer, embedUrl])
 
   useEffect(() => {
     localStorage.setItem(
@@ -315,6 +388,13 @@ export default function WatchMoviePage() {
           'movie'
         )
 
+      if (
+        elapsed < 20 &&
+        !existing
+      ) {
+        return
+      }
+
       const timestamp =
         Math.max(
           existing?.timestamp || 0,
@@ -353,8 +433,6 @@ export default function WatchMoviePage() {
         15000
       )
 
-    saveFallbackProgress()
-
     return () => {
       window.clearInterval(timer)
       saveFallbackProgress()
@@ -367,6 +445,8 @@ export default function WatchMoviePage() {
 
   return (
     <div
+      ref={shellRef}
+      className={isVidsrcServer && !playerControlsVisible ? 'player-controls-idle' : ''}
       style={{
         position: 'fixed',
 
@@ -388,6 +468,7 @@ export default function WatchMoviePage() {
       {/* Back Button */}
 
       <button
+        className="player-back-button"
         onClick={() => {
           window.location.href =
             '/'
@@ -454,7 +535,13 @@ export default function WatchMoviePage() {
       {/* Player */}
 
       <iframe
+        ref={iframeRef}
         src={embedUrl}
+        referrerPolicy={
+          playerAdShield
+            ? 'no-referrer'
+            : undefined
+        }
         style={{
           position:
             'absolute',
@@ -484,6 +571,22 @@ export default function WatchMoviePage() {
         }
       />
 
+      <PlayerFrameControls
+        targetRef={shellRef}
+        iframeRef={iframeRef}
+        show={isVidsrcServer}
+        visible={playerControlsVisible}
+      />
+
+      {isVidsrcServer && !playerControlsVisible && (
+        <button
+          type="button"
+          className="player-wake-layer"
+          aria-label="Show player controls"
+          onClick={() => setPlayerControlsVisible(true)}
+        />
+      )}
+
       {/* Sidebar */}
 
       <PlayerSidebar
@@ -496,6 +599,9 @@ export default function WatchMoviePage() {
         }
         setSelectedServer={
           setSelectedServer
+        }
+        controlsVisible={
+          !isVidsrcServer || playerControlsVisible
         }
       />
     </div>

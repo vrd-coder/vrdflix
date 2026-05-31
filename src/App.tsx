@@ -14,6 +14,7 @@ import FaqPage from './pages/FaqPage'
 import PricingPage from './pages/PricingPage'
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
 import TermsOfUsePage from './pages/TermsOfUsePage'
+import SettingsPage from './pages/SettingsPage'
 
 export default function App() {
   return (
@@ -56,6 +57,11 @@ export default function App() {
         <Route
           path="/profile"
           element={<ProfilePage />}
+        />
+
+        <Route
+          path="/settings"
+          element={<SettingsPage />}
         />
 
         <Route path="/faq" element={<FaqPage />} />

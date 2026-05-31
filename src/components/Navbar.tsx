@@ -304,7 +304,7 @@ const removeHistory = (term: string) => {
                     onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--fg2)' }}>
                     <Bookmark size={14} /> My List
                   </button>
-                  <button onClick={() => { navigate('/profile'); setProfileOpen(false) }}
+                  <button onClick={() => { navigate('/settings'); setProfileOpen(false) }}
                     style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '0.65rem 1rem', background: 'none', border: 'none', color: 'var(--fg2)', cursor: 'pointer', fontFamily: "'Outfit'", fontSize: '0.85rem', textAlign: 'left', transition: 'background 0.15s' }}
                     onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg3)'; e.currentTarget.style.color = 'var(--fg)' }}
                     onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--fg2)' }}>

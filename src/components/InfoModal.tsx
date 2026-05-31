@@ -35,6 +35,7 @@ export default function InfoModal({ id, type, onClose }: Props) {
   const [sortAsc, setSortAsc] = useState(true)
   const [hoveredSimilarId, setHoveredSimilarId] = useState<number | null>(null)
   const [similarTrailers, setSimilarTrailers] = useState<Record<string, string>>({})
+  const [trailerUnavailable, setTrailerUnavailable] = useState(false)
   const navigate = useNavigate()
   const scrollRef = useRef<HTMLDivElement>(null)
   const episodesRef = useRef<HTMLDivElement>(null)
@@ -45,6 +46,7 @@ export default function InfoModal({ id, type, onClose }: Props) {
     setLoading(true)
     setEpisodes([])
     setEpisodeSearch('')
+    setTrailerUnavailable(false)
     getFullDetails(id, type).then(d => {
       setItem(d)
       setInList(isInWatchlist(d.id, d.mediaType))
@@ -54,6 +56,32 @@ export default function InfoModal({ id, type, onClose }: Props) {
       scrollRef.current?.scrollTo({ top: 0 })
     }).catch(() => setLoading(false))
   }, [id, type])
+
+  useEffect(() => {
+    if (!item?.trailerKey) return
+
+    setTrailerUnavailable(false)
+    const handleYoutubeMessage = (event: MessageEvent) => {
+      if (!String(event.origin).includes('youtube')) return
+
+      try {
+        const data =
+          typeof event.data === 'string'
+            ? JSON.parse(event.data)
+            : event.data
+
+        if (data?.event === 'onError') {
+          setTrailerUnavailable(true)
+        }
+      } catch {}
+    }
+
+    window.addEventListener('message', handleYoutubeMessage)
+
+    return () => {
+      window.removeEventListener('message', handleYoutubeMessage)
+    }
+  }, [item?.trailerKey])
 
   useEffect(() => {
     if (type !== 'tv' || !item?.seasons?.length) return
@@ -120,6 +148,37 @@ const handleToggleList =
     )
   }
 
+  const connectTrailerFrame = () => {
+    const frame = trailerFrameRef.current?.contentWindow
+    if (!frame) return
+
+    frame.postMessage(
+      JSON.stringify({
+        event: 'listening',
+      }),
+      '*'
+    )
+
+    frame.postMessage(
+      JSON.stringify({
+        event: 'command',
+        func: muted ? 'mute' : 'unMute',
+        args: [],
+      }),
+      '*'
+    )
+
+    frame.postMessage(
+      JSON.stringify({
+        event: 'command',
+        func: 'playVideo',
+        args: [],
+      }),
+      '*'
+    )
+  }
+
+
   const handleSimilarHover = (similar: TmdbItem) => {
     setHoveredSimilarId(similar.id)
     const cacheKey = `${similar.mediaType}-${similar.id}`
@@ -150,7 +209,7 @@ const handleToggleList =
           <X size={21} />
         </button>
 
-        {!loading && item?.trailerKey && (
+        {!loading && item?.trailerKey && !trailerUnavailable && (
           <button
             onClick={handleToggleMute}
             className="info-icon-btn info-volume-btn"
@@ -172,15 +231,17 @@ const handleToggleList =
         ) : item && (
           <>
             <section className="info-hero">
-              {item.trailerKey ? (
+              {item.trailerKey && !trailerUnavailable ? (
                 <div className="info-trailer-frame-wrap">
                   <iframe
                     ref={trailerFrameRef}
                     key={item.trailerKey}
-                    src={`https://www.youtube-nocookie.com/embed/${item.trailerKey}?autoplay=1&mute=1&start=5&controls=0&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=${item.trailerKey}&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1&vq=hd1080`}
+                    src={`https://www.youtube-nocookie.com/embed/${item.trailerKey}?autoplay=1&mute=1&start=5&controls=0&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=${item.trailerKey}&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}&vq=hd1080`}
                     title={`${item.title} trailer`}
                     className="info-trailer-frame"
                     allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                    onError={() => setTrailerUnavailable(true)}
+                    onLoad={connectTrailerFrame}
                   />
                 </div>
               ) : (

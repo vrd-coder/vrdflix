@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useNavigate } from 'react-router-dom'
-import { X, Home, Film, Tv, Star, Bookmark, User, LogOut, ExternalLink, Languages } from 'lucide-react'
+import { X, Home, Film, Tv, Star, Bookmark, User, LogOut, ExternalLink, Languages, Settings } from 'lucide-react'
 import { getUser, clearUser } from '../lib/storage'
 
 interface Props {
@@ -124,6 +124,10 @@ export default function MobileMenu({ onClose, onAuthClick }: Props) {
             <button onClick={() => go('/profile')}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.875rem', padding: '0.8rem 1.25rem', background: 'none', border: 'none', color: 'var(--fg2)', cursor: 'pointer', fontFamily: "'Outfit'", fontSize: '0.95rem', textAlign: 'left' }}>
               <User size={18} color="var(--fg3)" /> My Profile
+            </button>
+            <button onClick={() => go('/settings')}
+              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.875rem', padding: '0.8rem 1.25rem', background: 'none', border: 'none', color: 'var(--fg2)', cursor: 'pointer', fontFamily: "'Outfit'", fontSize: '0.95rem', textAlign: 'left' }}>
+              <Settings size={18} color="var(--fg3)" /> Settings
             </button>
             <button onClick={logout}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.875rem', padding: '0.8rem 1.25rem', background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', fontFamily: "'Outfit'", fontSize: '0.95rem', textAlign: 'left' }}>

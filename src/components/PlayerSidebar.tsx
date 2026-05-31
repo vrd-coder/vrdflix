@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Check,
   ChevronDown,
   ChevronRight,
   Clapperboard,
+  List,
   MonitorPlay,
+  Search,
   Sparkles,
 } from 'lucide-react'
 
@@ -18,6 +20,12 @@ interface Props {
   currentSeason?: number
   currentEpisode?: number
   episodes?: any[]
+  isAnime?: boolean
+  animeLanguage?: 'sub' | 'dub'
+  onAnimeLanguageChange?: (language: 'sub' | 'dub') => void
+  animeEpisodeCount?: number
+  animeNextAiringText?: string
+  controlsVisible?: boolean
   onSeasonChange?: (season: number) => void
   onEpisodeChange?: (episode: number) => void
 }
@@ -32,12 +40,24 @@ export default function PlayerSidebar({
   currentSeason,
   currentEpisode,
   episodes,
+  isAnime,
+  animeLanguage = 'sub',
+  onAnimeLanguageChange,
+  animeEpisodeCount,
+  animeNextAiringText,
+  controlsVisible = true,
   onSeasonChange,
   onEpisodeChange,
 }: Props) {
   const [serversOpen, setServersOpen] = useState(false)
+  const [episodeQuery, setEpisodeQuery] = useState('')
+  const [animeRangeStart, setAnimeRangeStart] = useState(() => {
+    const episode = currentEpisode || 1
+    return Math.floor((episode - 1) / 100) * 100 + 1
+  })
 
   const servers = [
+    ...(isAnime ? ['MEGAPLAY'] : []),
     'MAIN 1',
     'MAIN 2',
     'MAIN 3',
@@ -48,10 +68,52 @@ export default function PlayerSidebar({
     'PREMIUM EMBEDS',
   ]
 
+  const animeTotal =
+    animeEpisodeCount ||
+    seasons?.find(season => Number(season.season) === currentSeason)?.episodes ||
+    episodes?.length ||
+    1
+
+  const animeRanges = useMemo(() => {
+    const rangeCount = Math.max(1, Math.ceil(animeTotal / 100))
+    return Array.from({ length: rangeCount }, (_, idx) => {
+      const start = idx * 100 + 1
+      const end = Math.min((idx + 1) * 100, animeTotal)
+      return { start, end }
+    })
+  }, [animeTotal])
+
+  const animeEpisodes = useMemo(() => {
+    if (episodeQuery.trim()) {
+      return Array.from({ length: animeTotal }, (_, idx) => idx + 1).filter(episode =>
+        String(episode).includes(episodeQuery.trim())
+      )
+    }
+
+    const range = animeRanges.find(item => item.start === animeRangeStart) || animeRanges[0]
+    return Array.from({ length: Math.max(0, range.end - range.start + 1) }, (_, idx) => range.start + idx)
+  }, [animeRangeStart, animeRanges, episodeQuery])
+
+  const filteredTvEpisodes = useMemo(() => {
+    if (!episodeQuery.trim()) return episodes || []
+
+    const query = episodeQuery.trim().toLowerCase()
+    return (episodes || []).filter(ep => {
+      const episodeNumber = String(ep.episode || ep.episode_number || '')
+      const title = String(ep.title || ep.name || '').toLowerCase()
+      return episodeNumber.includes(query) || title.includes(query)
+    })
+  }, [episodes, episodeQuery])
+
+  useEffect(() => {
+    if (!currentEpisode || episodeQuery.trim()) return
+    setAnimeRangeStart(Math.floor((currentEpisode - 1) / 100) * 100 + 1)
+  }, [currentEpisode, episodeQuery])
+
   return (
     <>
       <button
-        className={`player-sidebar-toggle ${open ? 'is-open' : ''}`}
+        className={`player-sidebar-toggle ${open ? 'is-open' : ''} ${!controlsVisible ? 'is-hidden' : ''}`}
         onClick={() => setOpen(!open)}
         aria-label={open ? 'Close player settings' : 'Open player settings'}
       >
@@ -110,6 +172,27 @@ export default function PlayerSidebar({
             </div>
           </section>
 
+          {isAnime && (
+            <section className="player-sidebar-section">
+              <div className="player-sidebar-label">
+                <Clapperboard size={15} />
+                Audio Version
+              </div>
+              <div className="anime-language-switch">
+                {(['sub', 'dub'] as const).map(language => (
+                  <button
+                    key={language}
+                    type="button"
+                    className={animeLanguage === language ? 'is-active' : ''}
+                    onClick={() => onAnimeLanguageChange?.(language)}
+                  >
+                    {language.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
           {isTv && (
             <section className="player-sidebar-section">
               <div className="player-sidebar-label">
@@ -117,47 +200,128 @@ export default function PlayerSidebar({
                 Episodes
               </div>
 
-              <label className="season-select">
-                <select
-                  value={currentSeason}
-                  onChange={e => onSeasonChange?.(Number(e.target.value))}
-                >
-                  {seasons?.map(s => (
-                    <option key={s.season} value={s.season}>
-                      Season {s.season}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown size={17} />
-              </label>
+              {isAnime ? (
+                <>
+                  {seasons && seasons.length > 1 && (
+                    <label className="season-select anime-season-select">
+                      <select
+                        value={currentSeason}
+                        onChange={e => onSeasonChange?.(Number(e.target.value))}
+                      >
+                        {seasons.map(s => (
+                          <option key={s.season} value={s.season}>
+                            Season {s.season}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown size={17} />
+                    </label>
+                  )}
 
-              <div className="sidebar-episodes">
-                {episodes?.map(ep => {
-                  const active = currentEpisode === ep.episode
+                  <div className="anime-episode-toolbar">
+                    <div className="anime-range-select">
+                      <button type="button" onClick={() => setServersOpen(false)}>
+                        <List size={16} />
+                      </button>
+                      <label>
+                        <select
+                          value={animeRangeStart}
+                          onChange={e => setAnimeRangeStart(Number(e.target.value))}
+                        >
+                          {animeRanges.map(range => (
+                            <option key={range.start} value={range.start}>
+                              {String(range.start).padStart(3, '0')}-{String(range.end).padStart(3, '0')}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown size={15} />
+                      </label>
+                    </div>
 
-                  return (
-                    <button
-                      key={ep.id}
-                      className={`sidebar-episode-card ${active ? 'is-active' : ''}`}
-                      onClick={() => onEpisodeChange?.(ep.episode)}
+                    <label className="sidebar-episode-search">
+                      <Search size={16} />
+                      <input
+                        value={episodeQuery}
+                        onChange={e => setEpisodeQuery(e.target.value)}
+                        placeholder="Find episode number"
+                        inputMode="numeric"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="anime-episode-grid">
+                    {animeEpisodes.map(episode => (
+                      <button
+                        key={episode}
+                        type="button"
+                        className={currentEpisode === episode ? 'is-active' : ''}
+                        onClick={() => onEpisodeChange?.(episode)}
+                      >
+                        {episode}
+                      </button>
+                    ))}
+                  </div>
+
+                  {animeNextAiringText && (
+                    <div className="anime-next-airing">
+                      {animeNextAiringText}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <label className="season-select">
+                    <select
+                      value={currentSeason}
+                      onChange={e => onSeasonChange?.(Number(e.target.value))}
                     >
-                      <div className="sidebar-episode-thumb">
-                        {ep.still ? (
-                          <img src={ep.still} alt={ep.title} />
-                        ) : (
-                          <Clapperboard size={22} />
-                        )}
-                        <span>{ep.episode}</span>
-                      </div>
+                      {seasons?.map(s => (
+                        <option key={s.season} value={s.season}>
+                          Season {s.season}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={17} />
+                  </label>
 
-                      <div className="sidebar-episode-copy">
-                        <strong>{ep.title}</strong>
-                        <span>{ep.runtime || 45} min</span>
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
+                  <label className="sidebar-episode-search tv-search">
+                    <Search size={16} />
+                    <input
+                      value={episodeQuery}
+                      onChange={e => setEpisodeQuery(e.target.value)}
+                      placeholder="Search episode"
+                    />
+                  </label>
+
+                  <div className="sidebar-episodes">
+                    {filteredTvEpisodes.map(ep => {
+                      const active = currentEpisode === ep.episode
+
+                      return (
+                        <button
+                          key={ep.id}
+                          className={`sidebar-episode-card ${active ? 'is-active' : ''}`}
+                          onClick={() => onEpisodeChange?.(ep.episode)}
+                        >
+                          <div className="sidebar-episode-thumb">
+                            {ep.still ? (
+                              <img src={ep.still} alt={ep.title} />
+                            ) : (
+                              <Clapperboard size={22} />
+                            )}
+                            <span>{ep.episode}</span>
+                          </div>
+
+                          <div className="sidebar-episode-copy">
+                            <strong>{ep.title}</strong>
+                            <span>{ep.runtime || 45} min</span>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </>
+              )}
             </section>
           )}
 

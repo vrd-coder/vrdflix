@@ -200,12 +200,13 @@ async function enrichTvBadges(items: TmdbItem[]): Promise<TmdbItem[]> {
 }
 
 export async function getHomeCatalog() {
-  const [trending, popularMovies, popularTv, topRated, anime,
+  const [trending, popularMovies, popularTv, topRated, anime, animeFallback,
     action, comedy, drama, horror, scifi, topTv, topRatedTv] = await Promise.all([
     tmdb('/trending/all/week'),
     tmdb('/movie/popular'),
     tmdb('/tv/popular'),
     tmdb('/movie/top_rated'),
+    tmdb('/trending/tv/week'),
     tmdb('/discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc'),
     tmdb('/discover/movie?with_genres=28&sort_by=popularity.desc'),
     tmdb('/discover/movie?with_genres=35&sort_by=popularity.desc'),
@@ -221,7 +222,22 @@ export async function getHomeCatalog() {
   const popularMovieItems = f(popularMovies.results, 'movie')
   const popularTvItems = f(popularTv.results, 'tv')
   const topRatedItems = f(topRated.results, 'movie')
-  const animeItems = f(anime.results, 'tv')
+  const trendingAnimeItems = f(
+    anime.results.filter((r: any) =>
+      r.original_language === 'ja' &&
+      (r.genre_ids || []).includes(16)
+    ),
+    'tv'
+  )
+  const animeItems =
+    trendingAnimeItems.length >= 10
+      ? trendingAnimeItems
+      : [
+          ...trendingAnimeItems,
+          ...f(animeFallback.results, 'tv').filter(
+            item => !trendingAnimeItems.some(existing => existing.id === item.id)
+          ),
+        ]
   const actionItems = f(action.results, 'movie')
   const comedyItems = f(comedy.results, 'movie')
   const dramaItems = f(drama.results, 'movie')
