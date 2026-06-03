@@ -1,249 +1,88 @@
+import { Check, Clapperboard, Cloud, Download, ListChecks, MonitorSmartphone, ShieldCheck } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 
+const features = [
+  'Unlimited browsing and playback access',
+  'Movies, TV shows, and anime discovery',
+  'Continue Watching progress',
+  'Personal watchlist',
+  'Progressive web app support',
+  'Google sign-in support',
+  'Responsive desktop and mobile experience'
+]
+
+const details = [
+  { icon: Clapperboard, title: 'Streaming-first interface', text: 'Built around familiar discovery, detail, and playback workflows.' },
+  { icon: ListChecks, title: 'Saved library tools', text: 'Keep track of titles with My List and Continue Watching.' },
+  { icon: Download, title: 'Installable app', text: 'Use VRDFLIX like an app on supported browsers and devices.' },
+  { icon: MonitorSmartphone, title: 'Multi-screen layout', text: 'Designed for phones, tablets, laptops, and TV-style displays.' },
+  { icon: Cloud, title: 'Lightweight data sync', text: 'Account features can preserve preferences and viewing state.' },
+  { icon: ShieldCheck, title: 'No hidden charges', text: 'No paid tiers, no trials, and no subscription billing.' }
+]
+
 export default function PricingPage() {
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background:
-          'radial-gradient(circle at top, rgba(229,9,20,0.12), transparent 35%), #0a0a0f',
-
-        color: 'white'
-      }}
-    >
+    <div className="support-page">
       <Navbar />
 
-      <div
-        style={{
-          maxWidth: 1100,
-          margin: '0 auto',
-          padding:
-            '7rem 1.5rem 4rem',
-          textAlign: 'center'
-        }}
-      >
-        <div
-          style={{
-            display: 'inline-block',
-            background:
-              'rgba(229,9,20,0.12)',
+      <main className="support-main">
+        <section className="support-hero pricing-hero">
+          <div className="support-kicker">Pricing</div>
+          <h1>One Plan. Full Access.</h1>
+          <p>
+            VRDFLIX keeps the experience simple with a free plan that includes discovery,
+            watchlists, continue watching, and app installation support.
+          </p>
+        </section>
 
-            color: 'var(--red)',
-
-            padding:
-              '0.45rem 1rem',
-
-            borderRadius: 999,
-
-            fontSize: '0.8rem',
-
-            fontWeight: 700,
-
-            marginBottom: '1.3rem',
-
-            border:
-              '1px solid rgba(229,9,20,0.22)'
-          }}
-        >
-          FREE FOREVER
-        </div>
-
-        <h1
-          style={{
-            fontSize: '4.3rem',
-            lineHeight: 1.05,
-            marginBottom: '1rem'
-          }}
-        >
-          Unlimited Streaming.
-          <br />
-          Zero Cost.
-        </h1>
-
-        <p
-          style={{
-            maxWidth: 720,
-            margin: '0 auto',
-            color:
-              'rgba(255,255,255,0.68)',
-
-            fontSize: '1rem',
-
-            lineHeight: 1.8,
-
-            marginBottom: '4rem'
-          }}
-        >
-          Enjoy movies and TV shows,
-          create your watchlist,
-          continue watching and install
-          VRDFLIX as an app — completely
-          free.
-        </p>
-
-        <div
-          style={{
-            maxWidth: 540,
-            margin: '0 auto',
-
-            background:
-              'linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.025))',
-
-            border:
-              '1px solid rgba(255,255,255,0.08)',
-
-            borderRadius: 30,
-
-            padding:
-              '2.8rem 2.2rem',
-
-            boxShadow:
-              '0 25px 100px rgba(0,0,0,0.5)'
-          }}
-        >
-          <div
-            style={{
-              width: 72,
-              height: 72,
-
-              borderRadius: 24,
-
-              margin:
-                '0 auto 1.5rem',
-
-              background:
-                'rgba(229,9,20,0.12)',
-
-              display: 'flex',
-
-              alignItems: 'center',
-
-              justifyContent:
-                'center',
-
-              fontSize: '2rem',
-
-              border:
-                '1px solid rgba(229,9,20,0.2)'
-            }}
-          >
-            ▶
+        <section className="pricing-shell" aria-label="Pricing plan">
+          <div className="pricing-copy">
+            <span className="support-kicker">Free Forever</span>
+            <h2>Premium streaming experience without subscription complexity.</h2>
+            <p>
+              The app is designed as a polished streaming interface for personal use and product
+              experimentation. Core features are available without monthly billing.
+            </p>
           </div>
 
-          <h2
-            style={{
-              fontSize: '3.2rem',
-              marginBottom: '0.4rem'
-            }}
-          >
-            $0
-          </h2>
-
-          <div
-            style={{
-              color:
-                'rgba(255,255,255,0.6)',
-
-              marginBottom: '2.2rem'
-            }}
-          >
-            No subscriptions. No hidden
-            charges.
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              flexDirection:
-                'column',
-              gap: '1rem',
-              textAlign: 'left',
-              marginBottom: '2.5rem'
-            }}
-          >
-            {[
-              'Unlimited streaming',
-              'Movies & TV Shows',
-              'Continue Watching',
-              'My List',
-              'PWA App Support',
-              'Google Sign In',
-              'Cross-device experience'
-            ].map(feature => (
-              <div
-                key={feature}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.8rem',
-                  color:
-                    'rgba(255,255,255,0.82)'
-                }}
-              >
-                <div
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 999,
-                    background:
-                      'var(--red)'
-                  }}
-                />
-
-                {feature}
+          <article className="pricing-card">
+            <div className="pricing-card-top">
+              <div>
+                <span>VRDFLIX Access</span>
+                <h2>Free</h2>
               </div>
-            ))}
-          </div>
+              <div className="pricing-price">
+                <strong>$0</strong>
+                <span>per month</span>
+              </div>
+            </div>
 
-          <a
-            href="/"
-            style={{
-              textDecoration: 'none'
-            }}
-          >
-            <button
-              style={{
-                width: '100%',
+            <div className="pricing-divider" />
 
-                border: 'none',
+            <div className="pricing-features">
+              {features.map(feature => (
+                <div key={feature}>
+                  <Check size={16} />
+                  <span>{feature}</span>
+                </div>
+              ))}
+            </div>
 
-                background:
-                  'linear-gradient(180deg, #ff1f2d, #e50914)',
+            <a href="/" className="pricing-cta">Start Streaming</a>
+          </article>
+        </section>
 
-                color: 'white',
-
-                padding:
-                  '1rem 1.2rem',
-
-                borderRadius: 16,
-
-                fontWeight: 700,
-
-                fontSize: '1rem',
-
-                cursor: 'pointer',
-
-                boxShadow:
-                  '0 12px 30px rgba(229,9,20,0.3)',
-
-                transition:
-                  '0.2s'
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.transform =
-                  'translateY(-2px)'
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.transform =
-                  'translateY(0)'
-              }}
-            >
-              Start Streaming
-            </button>
-          </a>
-        </div>
-      </div>
+        <section className="pricing-detail-grid" aria-label="Included features">
+          {details.map(({ icon: Icon, title, text }) => (
+            <article className="pricing-detail" key={title}>
+              <Icon size={20} />
+              <h2>{title}</h2>
+              <p>{text}</p>
+            </article>
+          ))}
+        </section>
+      </main>
 
       <Footer />
     </div>

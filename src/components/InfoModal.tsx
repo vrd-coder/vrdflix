@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { getFullDetails, getSeasonDetails, getTrailerKey } from '../lib/tmdb'
+import { getAnimeDetails, isAnimeSeries } from '../lib/anime'
 import { toggleWatchlist, isInWatchlist } from '../lib/storage'
 import type { TmdbEpisode, TmdbItem } from '../lib/tmdb'
 
@@ -47,10 +48,45 @@ export default function InfoModal({ id, type, onClose }: Props) {
     setEpisodes([])
     setEpisodeSearch('')
     setTrailerUnavailable(false)
-    getFullDetails(id, type).then(d => {
-      setItem(d)
-      setInList(isInWatchlist(d.id, d.mediaType))
-      const firstSeason = d.seasons?.[0]?.season || 1
+    getFullDetails(id, type).then(async d => {
+      let details = d
+
+      if (type === 'tv' && isAnimeSeries(d)) {
+        const animeDetails =
+          await getAnimeDetails(d.title)
+
+        if (animeDetails) {
+          details = {
+            ...d,
+            title: animeDetails.title || d.title,
+            poster: animeDetails.poster || d.poster,
+            backdrop: animeDetails.backdrop || d.backdrop,
+            overview: animeDetails.overview || d.overview,
+            year: animeDetails.year || d.year,
+            meta: animeDetails.meta || d.meta,
+            castPeople: animeDetails.castPeople?.length
+              ? animeDetails.castPeople
+              : d.castPeople,
+            seasons: animeDetails.seasons
+              .filter(season => {
+                return (
+                  animeDetails.seasons.length === 1 ||
+                  season.showSeasonSelector
+                )
+              })
+              .map(season => ({
+              season: season.season,
+              name: season.title || `Season ${season.season}`,
+              episodes: season.episodes,
+              showSeasonSelector: season.showSeasonSelector
+            }))
+          }
+        }
+      }
+
+      setItem(details)
+      setInList(isInWatchlist(details.id, details.mediaType))
+      const firstSeason = details.seasons?.[0]?.season || 1
       setSelectedSeason(firstSeason)
       setLoading(false)
       scrollRef.current?.scrollTo({ top: 0 })
@@ -86,7 +122,34 @@ export default function InfoModal({ id, type, onClose }: Props) {
   useEffect(() => {
     if (type !== 'tv' || !item?.seasons?.length) return
     getSeasonDetails(id, selectedSeason)
-      .then(setEpisodes)
+      .then(list => {
+        if (list.length) {
+          setEpisodes(list)
+          return
+        }
+
+        const season =
+          item.seasons.find(
+            (s: any) =>
+              Number(s.season) ===
+              selectedSeason
+          )
+
+        setEpisodes(
+          Array.from(
+            {
+              length: Number(season?.episodes) || 0
+            },
+            (_, idx) => ({
+              id: selectedSeason * 1000 + idx + 1,
+              episode: idx + 1,
+              title: `Episode ${idx + 1}`,
+              overview: '',
+              still: ''
+            })
+          )
+        )
+      })
       .catch(() => setEpisodes([]))
   }, [id, item, selectedSeason, type])
 
@@ -262,7 +325,7 @@ const handleToggleList =
                   {item.meta && <span className="info-score"><Star size={14} fill="currentColor" /> {cleanMeta(item.meta)}</span>}
                   {item.year > 0 && <span>{item.year}</span>}
                   {item.genres?.slice(0, 3).map((g: string) => <span key={g}>{g}</span>)}
-                  {type === 'tv' && item.seasons && <span>{item.seasons.length} Season{item.seasons.length !== 1 ? 's' : ''}</span>}
+                  {type === 'tv' && item.seasons?.length > 1 && <span>{item.seasons.length} Season{item.seasons.length !== 1 ? 's' : ''}</span>}
                 </div>
 
                 <p className="info-overview">{item.overview}</p>
@@ -312,11 +375,13 @@ const handleToggleList =
                 <h2>Episodes</h2>
 
                 <div className="episode-toolbar">
-                  <select value={selectedSeason} onChange={e => setSelectedSeason(Number(e.target.value))}>
-                    {item.seasons.map((s: any) => (
-                      <option key={s.season} value={s.season}>Season {s.season}</option>
-                    ))}
-                  </select>
+                  {item.seasons.length > 1 && (
+                    <select value={selectedSeason} onChange={e => setSelectedSeason(Number(e.target.value))}>
+                      {item.seasons.map((s: any) => (
+                        <option key={s.season} value={s.season}>{s.name || `Season ${s.season}`}</option>
+                      ))}
+                    </select>
+                  )}
 
                   <label className="episode-search">
                     <Search size={16} />

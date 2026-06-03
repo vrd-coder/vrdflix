@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Search, X, Bell, ChevronDown, LogOut, User, Bookmark, Settings, Menu } from 'lucide-react'
+import { Search, X, Bell, ChevronDown, LogOut, User, Bookmark, Settings, Menu, Clock, ArrowUpRight, Star } from 'lucide-react'
 import { searchTmdb, type TmdbItem } from '../lib/tmdb'
 import { getUser, clearUser, getNotifications, markAllRead, getUnreadCount } from '../lib/storage'
 import MobileMenu from './MobileMenu'
@@ -30,6 +30,20 @@ interface Props {
   onInfo?: (item: TmdbItem) => void
   authVersion?: number
 }
+
+const isAnimeResult = (item: TmdbItem) => {
+  return (
+    item.mediaType === 'tv' &&
+    item.originalLanguage === 'ja' &&
+    item.genres?.includes('Animation')
+  )
+}
+
+const getEnmaSearchUrl = (title: string) =>
+  `https://www.enma.lol/search?keyword=${encodeURIComponent(title)}`
+
+const cleanSearchMeta = (meta?: string) =>
+  meta?.match(/\d+(?:\.\d+)?/)?.[0] || ''
 
 export default function Navbar({ onAuthClick, onInfo, authVersion }: Props) {
   const [scrolled, setScrolled] = useState(false)
@@ -133,6 +147,12 @@ const removeHistory = (term: string) => {
   )
 
   closeSearch()
+
+  if (isAnimeResult(item)) {
+    const url = getEnmaSearchUrl(item.title)
+    window.open(url, '_blank', 'noopener,noreferrer')
+    return
+  }
 
   if (onInfo) onInfo(item)
   else if (item.mediaType === 'movie') {
@@ -332,82 +352,86 @@ const removeHistory = (term: string) => {
 
       {/* Search overlay */}
       {searchOpen && (
-        <div className="fade-in" onClick={e => { if (e.target === e.currentTarget) closeSearch() }}
-          style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 80 }}>
-          <div style={{ width: '100%', maxWidth: 640, padding: '0 1rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 12, padding: '0.75rem 1rem', boxShadow: '0 0 0 1px rgba(229,9,20,0.3), 0 20px 60px rgba(0,0,0,0.5)' }}>
-              <Search size={18} color="var(--fg3)" />
+        <div className="search-overlay fade-in" onClick={e => { if (e.target === e.currentTarget) closeSearch() }}>
+          <div className="search-shell">
+            <div className="search-input-bar">
+              <Search size={20} />
               <input ref={inputRef} value={query} onChange={e => setQuery(e.target.value)}
-                placeholder="Search movies, shows, anime..."
-                style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: 'var(--fg)', fontSize: '1rem', fontFamily: "'Outfit', sans-serif" }} />
-              {query && <button onClick={() => setQuery('')} style={{ background: 'none', border: 'none', color: 'var(--fg3)', cursor: 'pointer' }}><X size={16} /></button>}
-              <button onClick={closeSearch} style={{ background: 'none', border: 'none', color: 'var(--fg2)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}>ESC</button>
+                placeholder="Search movies, shows, anime..." />
+              {query && (
+                <button type="button" className="search-icon-btn" onClick={() => setQuery('')} aria-label="Clear search">
+                  <X size={17} />
+                </button>
+              )}
+              <button type="button" className="search-esc-btn" onClick={closeSearch}>ESC</button>
             </div>
             {!query && searchHistory.length > 0 && (
-  <div
-    style={{
-      marginTop: 10,
-      background: 'var(--bg2)',
-      border: '1px solid var(--border)',
-      borderRadius: 12,
-      padding: '1rem'
-    }}
-  >
-    <div
-      style={{
-        fontSize: '0.8rem',
-        fontWeight: 700,
-        marginBottom: '0.8rem',
-        color: 'var(--fg2)'
-      }}
-    >
-      Recent Searches
-    </div>
+              <section className="search-panel search-history-panel">
+                <div className="search-panel-title">
+                  <Clock size={15} />
+                  <span>Recent Searches</span>
+                </div>
 
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.5rem'
-      }}
-    >
-      {searchHistory.map(term => (
-       <div key={term} onClick={() => { setQuery(term) }} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.04)', padding: '0.7rem 0.9rem', borderRadius: 8, cursor: 'pointer', transition: '0.2s' }} onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)' }} onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)' }} >
-          <button onClick={() => { setQuery(term) }} style={{ background: 'none', border: 'none', color: 'var(--fg)', cursor: 'pointer', fontSize: '0.9rem', fontFamily: "'Outfit'", textAlign: 'left' }} > {term} </button>
+                <div className="search-history-list">
+                  {searchHistory.map(term => (
+                    <div key={term} className="search-history-row" onClick={() => { setQuery(term) }}>
+                      <button type="button" className="search-history-term" onClick={() => { setQuery(term) }}>
+                        {term}
+                      </button>
 
-          <button
-            onClick={() => removeHistory(term)}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--fg3)',
-              cursor: 'pointer'
-            }}
-          >
-            <X size={15} />
-          </button>
-        </div>
-      ))}
-    </div>
-  </div>
-)}
-            {searching && <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--fg2)' }}>Searching...</div>}
-            {!searching && results.length > 0 && (
-              <div style={{ marginTop: 8, background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', maxHeight: '60vh', overflowY: 'auto' }}>
-                {results.map(item => (
-                  <button key={`${item.mediaType}-${item.id}`} onClick={() => handleResult(item)}
-                    style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1rem', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', transition: 'background 0.15s', borderBottom: '1px solid var(--border)' }}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg3)')}
-                    onMouseLeave={e => (e.currentTarget.style.background = 'none')}>
-                    <img src={item.poster} alt={item.title} style={{ width: 40, height: 56, objectFit: 'cover', borderRadius: 4, flexShrink: 0 }} />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--fg)' }}>{item.title}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--fg2)', marginTop: 2 }}>{item.year} · {item.mediaType.toUpperCase()} · {item.meta}</div>
+                      <button
+                        type="button"
+                        className="search-history-remove"
+                        onClick={e => {
+                          e.stopPropagation()
+                          removeHistory(term)
+                        }}
+                        aria-label={`Remove ${term} from search history`}
+                      >
+                        <X size={15} />
+                      </button>
                     </div>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--red)', fontWeight: 600, flexShrink: 0 }}>More Info</span>
-                  </button>
-                ))}
+                  ))}
+                </div>
+              </section>
+            )}
+            {searching && (
+              <div className="search-status">
+                <span />
+                Searching...
               </div>
+            )}
+            {!searching && results.length > 0 && (
+              <section className="search-panel search-results-panel">
+                {results.map(item => {
+                  const rating = cleanSearchMeta(item.meta)
+
+                  return (
+                    <button key={`${item.mediaType}-${item.id}`} onClick={() => handleResult(item)} className="search-result-row">
+                      <span className="search-result-poster">
+                        <img src={item.poster} alt={item.title} />
+                      </span>
+                      <div className="search-result-copy">
+                        <div className="search-result-title">{item.title}</div>
+                        <div className="search-result-meta">
+                          <span>{item.year || 'New'}</span>
+                          <span>{item.mediaType.toUpperCase()}</span>
+                          {rating && (
+                            <span className="search-rating">
+                              <Star size={12} fill="currentColor" />
+                              {rating}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <span className="search-result-action">
+                        {isAnimeResult(item) ? 'Open Enma' : 'More Info'}
+                        <ArrowUpRight size={14} />
+                      </span>
+                    </button>
+                  )
+                })}
+              </section>
             )}
           </div>
         </div>

@@ -42,7 +42,7 @@ export default function SettingsPage() {
             </div>
             <div className="settings-option-copy">
               <h2>Player Ad Shield</h2>
-              <p>Reduces referrer sharing for embedded players. Some streaming providers may require it to be turned off for playback.</p>
+              <p>Reduces referrer sharing for embedded players. Keep it off for maximum playback compatibility.</p>
             </div>
             <button
               type="button"
@@ -56,7 +56,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="settings-note">
-            <strong>Important for anime:</strong> If MegaPlay or anime episodes do not load, turn Player Ad Shield off and refresh the player. Some anime providers require the normal website referrer to verify embedded playback.
+            <strong>Important for anime:</strong> MegaPlay and some anime providers require the normal website referrer to verify embedded playback. Leave Player Ad Shield off if anime episodes do not load.
           </div>
         </section>
       </main>

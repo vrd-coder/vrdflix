@@ -94,6 +94,11 @@ export default function PlayerSidebar({
     return Array.from({ length: Math.max(0, range.end - range.start + 1) }, (_, idx) => range.start + idx)
   }, [animeRangeStart, animeRanges, episodeQuery])
 
+  const animeSeasons =
+    isAnime
+      ? (seasons || []).filter(season => season.showSeasonSelector)
+      : seasons
+
   const filteredTvEpisodes = useMemo(() => {
     if (!episodeQuery.trim()) return episodes || []
 
@@ -202,13 +207,13 @@ export default function PlayerSidebar({
 
               {isAnime ? (
                 <>
-                  {seasons && seasons.length > 1 && (
+                  {animeSeasons && animeSeasons.length > 1 && (
                     <label className="season-select anime-season-select">
                       <select
                         value={currentSeason}
                         onChange={e => onSeasonChange?.(Number(e.target.value))}
                       >
-                        {seasons.map(s => (
+                        {animeSeasons.map(s => (
                           <option key={s.season} value={s.season}>
                             Season {s.season}
                           </option>

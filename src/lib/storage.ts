@@ -444,7 +444,7 @@ export interface AppSettings {
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
-  playerAdShield: true
+  playerAdShield: false
 }
 
 export function getSettings(): AppSettings {

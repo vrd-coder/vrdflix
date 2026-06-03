@@ -4,8 +4,30 @@ export interface AnimeStreamInfo {
   anilistId?: number
   malId?: number
   episodes: number
+  title?: string
   nextEpisode?: number
   nextAiringAt?: number
+}
+
+export interface AnimeSeasonInfo extends AnimeStreamInfo {
+  season: number
+  showSeasonSelector?: boolean
+}
+
+export interface AnimeDetailsInfo {
+  title?: string
+  poster?: string
+  backdrop?: string
+  overview?: string
+  year?: number
+  meta?: string
+  castPeople?: {
+    id: number
+    name: string
+    character: string
+    photo: string
+  }[]
+  seasons: AnimeSeasonInfo[]
 }
 
 interface MegaplayEmbedOptions {
@@ -26,11 +48,105 @@ interface AnikotoAnime {
   ani_id?: string | number
 }
 
+const LONG_RUNNING_ANIME_EPISODE_THRESHOLD = 100
+const SEASONAL_ANIME_EPISODE_THRESHOLD = 32
+const SINGLE_LIST_FRANCHISE_TITLES = [
+  'black clover',
+  'bleach',
+  'boruto',
+  'detective conan',
+  'dragon ball',
+  'fairy tail',
+  'gintama',
+  'jujutsu kaisen',
+  'my hero academia',
+  'naruto',
+  'one piece',
+  'pokemon',
+]
+
 function normalizeTitle(value: string) {
   return value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
+}
+
+function animeTitleMatches(media: any, title: string) {
+  const requested = normalizeTitle(title)
+  if (!requested) return false
+
+  const titles = [
+    media.title?.english,
+    media.title?.romaji,
+    media.title?.native,
+  ]
+    .filter(Boolean)
+    .map((value: string) => normalizeTitle(value))
+
+  return titles.some((value: string) => {
+    return (
+      value === requested ||
+      value.includes(requested) ||
+      requested.includes(value)
+    )
+  })
+}
+
+function pickAnimeTitle(media: any) {
+  return media.title?.english || media.title?.romaji || media.title?.native || ''
+}
+
+function getAnimeDateKey(media: any) {
+  return Number(
+    `${media.startDate?.year || media.seasonYear || 0}${String(media.startDate?.month || 0).padStart(2, '0')}${String(media.startDate?.day || 0).padStart(2, '0')}`
+  )
+}
+
+function isSeasonFormat(media: any) {
+  return ['TV', 'TV_SHORT', 'ONA'].includes(media?.format)
+}
+
+function toAnimeSeasonInfo(
+  item: any,
+  season: number,
+  showSeasonSelector = false
+): AnimeSeasonInfo {
+  return {
+    season,
+    showSeasonSelector,
+    anilistId: item.id,
+    malId: item.idMal,
+    episodes: Number(item.episodes) || 0,
+    title: pickAnimeTitle(item),
+    nextEpisode: item.nextAiringEpisode?.episode,
+    nextAiringAt: item.nextAiringEpisode?.airingAt,
+  }
+}
+
+function isLongRunningAnime(media: any) {
+  return Number(media?.episodes) >= LONG_RUNNING_ANIME_EPISODE_THRESHOLD
+}
+
+function shouldUseSingleEpisodeList(media: any, title: string) {
+  const normalizedTitle = normalizeTitle(title)
+  const normalizedMediaTitle = normalizeTitle(pickAnimeTitle(media))
+
+  return (
+    isLongRunningAnime(media) ||
+    SINGLE_LIST_FRANCHISE_TITLES.some(item => {
+      return normalizedTitle.includes(item) || normalizedMediaTitle.includes(item)
+    })
+  )
+}
+
+function isSmallSeasonalGroup(items: any[]) {
+  if (items.length <= 1) return false
+
+  return items.every(item => {
+    const episodeCount = Number(item.episodes) || 0
+    return episodeCount > 0 && episodeCount <= SEASONAL_ANIME_EPISODE_THRESHOLD
+  })
 }
 
 export function isAnimeSeries(item: TmdbItem | null | undefined) {
@@ -97,8 +213,249 @@ export async function getAnimeStreamInfo(title: string): Promise<AnimeStreamInfo
     anilistId: media.id,
     malId: media.idMal,
     episodes: Number(media.episodes) || 0,
+    title: media.title?.english || media.title?.romaji,
     nextEpisode: media.nextAiringEpisode?.episode,
     nextAiringAt: media.nextAiringEpisode?.airingAt,
+  }
+}
+
+export async function getAnimeSeasonList(title: string): Promise<AnimeSeasonInfo[]> {
+  if (!title.trim()) return []
+
+  const mediaFields = `
+        id
+        idMal
+        episodes
+        format
+        seasonYear
+        startDate {
+          year
+          month
+          day
+        }
+        title {
+          romaji
+          english
+          native
+        }
+        nextAiringEpisode {
+          episode
+          airingAt
+        }
+        relations {
+          edges {
+            relationType
+            node {
+              id
+              idMal
+              episodes
+              format
+              seasonYear
+              startDate {
+                year
+                month
+                day
+              }
+              title {
+                romaji
+                english
+                native
+              }
+              nextAiringEpisode {
+                episode
+                airingAt
+              }
+            }
+          }
+        }
+  `
+
+  const searchQuery = `
+    query ($search: String) {
+      Media(search: $search, type: ANIME) {
+        ${mediaFields}
+      }
+    }
+  `
+  const idQuery = `
+    query ($id: Int) {
+      Media(id: $id, type: ANIME) {
+        ${mediaFields}
+      }
+    }
+  `
+
+  const res = await fetch('https://graphql.anilist.co', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      query: searchQuery,
+      variables: {
+        search: title,
+      },
+    }),
+  })
+
+  if (!res.ok) return []
+
+  const data = await res.json()
+  const media = data?.data?.Media
+  if (!media) return []
+
+  if (!animeTitleMatches(media, title)) {
+    return []
+  }
+
+  if (shouldUseSingleEpisodeList(media, title)) {
+    return [toAnimeSeasonInfo(media, 1)]
+  }
+
+  const byId = new Map<number, any>()
+  const queue = [media]
+  const traversed = new Set<number>()
+  const relationTypes = new Set(['SEQUEL', 'PREQUEL'])
+
+  const loadMediaById = async (id: number) => {
+    const itemRes = await fetch('https://graphql.anilist.co', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        query: idQuery,
+        variables: {
+          id,
+        },
+      }),
+    })
+
+    if (!itemRes.ok) return null
+    const itemData = await itemRes.json()
+    return itemData?.data?.Media || null
+  }
+
+  while (queue.length) {
+    let current = queue.shift()
+    if (!current?.id || traversed.has(current.id)) continue
+
+    if (!current.relations) {
+      current = await loadMediaById(current.id)
+      if (!current?.id) continue
+    }
+
+    traversed.add(current.id)
+
+    if (isSeasonFormat(current)) {
+      byId.set(current.id, current)
+    }
+
+    if (traversed.size >= 20) break
+
+    for (const edge of current.relations?.edges || []) {
+      const node = edge?.node
+      if (!node?.id || !relationTypes.has(edge?.relationType)) continue
+      if (!traversed.has(node.id)) queue.push(node)
+    }
+  }
+
+  const sortedSeasons = [...byId.values()]
+    .sort((a, b) => getAnimeDateKey(a) - getAnimeDateKey(b))
+  const showSeasonSelector = isSmallSeasonalGroup(sortedSeasons)
+
+  if (!showSeasonSelector) {
+    return [toAnimeSeasonInfo(media, 1)]
+  }
+
+  return sortedSeasons
+    .map((item, idx) => toAnimeSeasonInfo(item, idx + 1, true))
+}
+
+export async function getAnimeDetails(title: string): Promise<AnimeDetailsInfo | null> {
+  if (!title.trim()) return null
+
+  const query = `
+    query ($search: String) {
+      Media(search: $search, type: ANIME) {
+        id
+        idMal
+        episodes
+        averageScore
+        seasonYear
+        description(asHtml: false)
+        coverImage {
+          extraLarge
+          large
+        }
+        bannerImage
+        title {
+          romaji
+          english
+          native
+        }
+        characters(page: 1, perPage: 12, sort: ROLE) {
+          edges {
+            role
+            node {
+              id
+              name {
+                full
+              }
+              image {
+                large
+              }
+            }
+          }
+        }
+        nextAiringEpisode {
+          episode
+          airingAt
+        }
+      }
+    }
+  `
+
+  const res = await fetch('https://graphql.anilist.co', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      query,
+      variables: {
+        search: title,
+      },
+    }),
+  })
+
+  if (!res.ok) return null
+
+  const data = await res.json()
+  const media = data?.data?.Media
+  if (!media || !animeTitleMatches(media, title)) return null
+
+  const seasons = await getAnimeSeasonList(title)
+
+  return {
+    title: pickAnimeTitle(media),
+    poster: media.coverImage?.extraLarge || media.coverImage?.large,
+    backdrop: media.bannerImage,
+    overview: media.description || '',
+    year: media.seasonYear || 0,
+    meta: media.averageScore ? `${(media.averageScore / 10).toFixed(1)}` : '',
+    castPeople: (media.characters?.edges || [])
+      .map((edge: any) => ({
+        id: edge.node?.id,
+        name: edge.node?.name?.full || '',
+        character: edge.role || '',
+        photo: edge.node?.image?.large || '',
+      }))
+      .filter((item: any) => item.id && item.name),
+    seasons: seasons.length ? seasons : [toAnimeSeasonInfo(media, 1)],
   }
 }
 

@@ -24,6 +24,7 @@ import type {
 
 import PlayerSidebar from '../components/PlayerSidebar'
 import PlayerFrameControls from '../components/PlayerFrameControls'
+import PlayerIframe from '../components/PlayerIframe'
 
 export default function WatchMoviePage() {
   const { id } =
@@ -534,41 +535,11 @@ export default function WatchMoviePage() {
 
       {/* Player */}
 
-      <iframe
-        ref={iframeRef}
+      <PlayerIframe
+        iframeRef={iframeRef}
         src={embedUrl}
-        referrerPolicy={
-          playerAdShield
-            ? 'no-referrer'
-            : undefined
-        }
-        style={{
-          position:
-            'absolute',
-
-          inset: 0,
-
-          width: '100%',
-
-          height: '100dvh',
-
-          border: 'none',
-
-          background:
-            '#000'
-        }}
-        allowFullScreen
-        allow="
-          autoplay;
-          fullscreen;
-          picture-in-picture;
-          encrypted-media;
-      
-        "
-        title={
-          movie?.title ||
-          'Movie'
-        }
+        adShield={playerAdShield}
+        title={movie?.title || 'Movie'}
       />
 
       <PlayerFrameControls

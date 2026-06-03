@@ -62,7 +62,7 @@ export default function Row({ title, items, badge, top10, landscape, onInfo, onE
 
       {/* Cards */}
       <div ref={ref} className="row-scroll"
-        style={{ display: 'flex', gap: top10 ? 'clamp(0.75rem, 2vw, 1.35rem)' : '0.5rem', overflowX: 'auto', overflowY: 'hidden', padding: top10 ? '0.5rem clamp(2rem, 5vw, 4rem)' : '0.5rem clamp(1rem, 4vw, 3rem)', cursor: 'grab', touchAction: 'pan-x', overscrollBehaviorX: 'contain', userSelect: 'none' }}
+        style={{ display: 'flex', gap: top10 ? 'clamp(0.75rem, 2vw, 1.35rem)' : '0.5rem', overflowX: 'auto', overflowY: 'hidden', padding: top10 ? '0.5rem clamp(2rem, 5vw, 4rem)' : '0.5rem clamp(1rem, 4vw, 3rem)', cursor: 'grab', touchAction: 'auto', overscrollBehaviorX: 'contain', userSelect: 'none', WebkitOverflowScrolling: 'touch' }}
         onMouseDown={e => {
           const el = ref.current!; let startX = e.pageX - el.offsetLeft; let scrollLeft = el.scrollLeft
           const onMove = (ev: MouseEvent) => { el.scrollLeft = scrollLeft - (ev.pageX - el.offsetLeft - startX) }

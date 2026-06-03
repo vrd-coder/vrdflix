@@ -22,8 +22,10 @@ import {
 
 import {
   getMegaplayEmbedUrl,
+  getAnimeSeasonList,
   getAnimeStreamInfo,
   isAnimeSeries,
+  type AnimeSeasonInfo,
   type AnimeStreamInfo
 } from '../lib/anime'
 
@@ -35,6 +37,7 @@ import PlayerSidebar
 from '../components/PlayerSidebar'
 
 import PlayerFrameControls from '../components/PlayerFrameControls'
+import PlayerIframe from '../components/PlayerIframe'
 
 export default function WatchTvPage() {
   const {
@@ -122,6 +125,11 @@ export default function WatchTvPage() {
   ] = useState<AnimeStreamInfo | null>(null)
 
   const [
+    animeSeasons,
+    setAnimeSeasons
+  ] = useState<AnimeSeasonInfo[]>([])
+
+  const [
     megaplayEmbedUrl,
     setMegaplayEmbedUrl
   ] = useState('')
@@ -141,13 +149,22 @@ export default function WatchTvPage() {
     Number(episode) || 1
 
   const isAnime =
+    Boolean(animeInfo) ||
+    animeSeasons.length > 0 ||
     isAnimeSeries(show)
 
+  const currentAnimeSeason =
+    animeSeasons.find(
+      item =>
+        item.season === currentSeason
+    ) ||
+    animeInfo
+
   const megaplayFallbackUrl =
-    animeInfo?.malId
-      ? `https://megaplay.buzz/stream/mal/${animeInfo.malId}/${currentEpisode}/${animeLanguage}`
-      : animeInfo?.anilistId
-        ? `https://megaplay.buzz/stream/ani/${animeInfo.anilistId}/${currentEpisode}/${animeLanguage}`
+    currentAnimeSeason?.malId
+      ? `https://megaplay.buzz/stream/mal/${currentAnimeSeason.malId}/${currentEpisode}/${animeLanguage}`
+      : currentAnimeSeason?.anilistId
+        ? `https://megaplay.buzz/stream/ani/${currentAnimeSeason.anilistId}/${currentEpisode}/${animeLanguage}`
         : ''
 
   const handleSelectServer = (
@@ -233,8 +250,18 @@ export default function WatchTvPage() {
     }
   }, [])
 
+  const displaySeasons =
+    animeSeasons.length > 0
+      ? animeSeasons.map(item => ({
+          season: item.season,
+          name: item.title || `Season ${item.season}`,
+          episodes: item.episodes,
+          showSeasonSelector: item.showSeasonSelector
+        }))
+      : (show as any)?.seasons
+
   const currentSeasonAnimeEpisodes =
-    (show as any)?.seasons?.find(
+    displaySeasons?.find(
       (item: any) =>
         Number(item.season) ===
         currentSeason
@@ -242,13 +269,13 @@ export default function WatchTvPage() {
 
   const animeEpisodeCount =
     currentSeasonAnimeEpisodes ||
-    animeInfo?.episodes ||
+    currentAnimeSeason?.episodes ||
     episodes.length
 
   const animeNextAiringText =
-    animeInfo?.nextAiringAt
+    currentAnimeSeason?.nextAiringAt
       ? `Next episode scheduled for ${new Date(
-          animeInfo.nextAiringAt * 1000
+          currentAnimeSeason.nextAiringAt * 1000
         ).toLocaleString(undefined, {
           year: 'numeric',
           month: '2-digit',
@@ -357,26 +384,37 @@ export default function WatchTvPage() {
   useEffect(() => {
     let cancelled = false
 
-    if (!show || !isAnimeSeries(show)) {
+    if (!show) {
       setAnimeInfo(null)
+      setAnimeSeasons([])
       setMegaplayEmbedUrl('')
       setMegaplayLoading(false)
       return
     }
 
-    if (
-      !serverPreferenceLocked &&
-      selectedServer !== 'MEGAPLAY'
-    ) {
-      setSelectedServer('MEGAPLAY')
-    }
+    Promise.all([
+      getAnimeStreamInfo(show.title),
+      getAnimeSeasonList(show.title)
+    ])
+      .then(([info, seasons]) => {
+        if (!cancelled) {
+          setAnimeInfo(info)
+          setAnimeSeasons(seasons)
 
-    getAnimeStreamInfo(show.title)
-      .then(info => {
-        if (!cancelled) setAnimeInfo(info)
+          if (
+            (info || seasons.length > 0) &&
+            !serverPreferenceLocked &&
+            selectedServer !== 'MEGAPLAY'
+          ) {
+            setSelectedServer('MEGAPLAY')
+          }
+        }
       })
       .catch(() => {
-        if (!cancelled) setAnimeInfo(null)
+        if (!cancelled) {
+          setAnimeInfo(null)
+          setAnimeSeasons([])
+        }
       })
 
     return () => {
@@ -393,7 +431,7 @@ export default function WatchTvPage() {
 
     setMegaplayEmbedUrl('')
 
-    if (!show || !isAnimeSeries(show)) {
+    if (!show || !currentAnimeSeason) {
       setMegaplayLoading(false)
       return
     }
@@ -409,8 +447,8 @@ export default function WatchTvPage() {
       title: show.title,
       episode: currentEpisode,
       language: animeLanguage,
-      malId: animeInfo?.malId,
-      anilistId: animeInfo?.anilistId,
+      malId: currentAnimeSeason?.malId,
+      anilistId: currentAnimeSeason?.anilistId,
     })
       .then(url => {
         if (!cancelled) {
@@ -430,7 +468,7 @@ export default function WatchTvPage() {
     }
   }, [
     show,
-    animeInfo,
+    currentAnimeSeason,
     currentEpisode,
     animeLanguage,
     megaplayFallbackUrl
@@ -872,41 +910,11 @@ export default function WatchTvPage() {
 
       {/* Player */}
 
-      <iframe
-        ref={iframeRef}
+      <PlayerIframe
+        iframeRef={iframeRef}
         src={embedUrl}
-        referrerPolicy={
-          playerAdShield
-            ? 'no-referrer'
-            : undefined
-        }
-        style={{
-          position:
-            'absolute',
-
-          inset: 0,
-
-          width: '100%',
-
-          height: '100dvh',
-
-          border: 'none',
-
-          background:
-            '#000'
-        }}
-        allowFullScreen
-        allow="
-          autoplay;
-          fullscreen;
-          picture-in-picture;
-          encrypted-media;
-          
-        "
-        title={
-          show?.title ||
-          'TV Show'
-        }
+        adShield={playerAdShield}
+        title={show?.title || 'TV Show'}
       />
 
       <PlayerFrameControls
@@ -940,8 +948,7 @@ export default function WatchTvPage() {
         }
         isTv={true}
         seasons={
-          (show as any)
-            ?.seasons
+          displaySeasons
         }
         currentSeason={
           currentSeason

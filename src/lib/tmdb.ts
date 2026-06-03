@@ -2,14 +2,43 @@ const BASE = import.meta.env.DEV ? 'https://api.themoviedb.org/3' : '/api/tmdb'
 export const IMG = (p: string | null, size = 'w500') =>
   p ? `https://image.tmdb.org/t/p/${size}${p}` : ''
 
+const tmdbCache = new Map<string, Promise<any>>()
+
 async function tmdb(path: string): Promise<any> {
+  const cached = tmdbCache.get(path)
+  if (cached) return cached
+
+  const request = fetchTmdb(path).catch(error => {
+    tmdbCache.delete(path)
+    throw error
+  })
+
+  tmdbCache.set(path, request)
+  return request
+}
+
+async function fetchTmdb(path: string): Promise<any> {
   const sep = path.includes('?') ? '&' : '?'
 
-  const res = await fetch(
-    import.meta.env.DEV
-      ? `${BASE}${path}${sep}api_key=${import.meta.env.VITE_TMDB_KEY}`
-      : `${BASE}?path=${encodeURIComponent(path)}`
-  )
+  let res: Response
+
+  try {
+    res = await fetch(
+      import.meta.env.DEV
+        ? `${BASE}${path}${sep}api_key=${import.meta.env.VITE_TMDB_KEY}`
+        : `${BASE}?path=${encodeURIComponent(path)}`
+    )
+  } catch (error) {
+    console.error(
+      'TMDB fetch failed:',
+      path,
+      error
+    )
+
+    return {
+      results: []
+    }
+  }
 
   if (!res.ok) {
     console.error(
@@ -73,6 +102,23 @@ export interface TmdbEpisode {
   runtime?: number
   still: string
 }
+
+export interface HomeCatalog {
+  trending: TmdbItem[]
+  popularMovies: TmdbItem[]
+  popularTv: TmdbItem[]
+  topRated: TmdbItem[]
+  anime: TmdbItem[]
+  action: TmdbItem[]
+  comedy: TmdbItem[]
+  drama: TmdbItem[]
+  horror: TmdbItem[]
+  scifi: TmdbItem[]
+  topTv: TmdbItem[]
+  topRatedTv: TmdbItem[]
+}
+
+let homeCatalogPromise: Promise<HomeCatalog> | null = null
 
 function pickLogo(images: any): string {
   return IMG(
@@ -199,15 +245,200 @@ async function enrichTvBadges(items: TmdbItem[]): Promise<TmdbItem[]> {
   })
 }
 
-export async function getHomeCatalog() {
-  const [trending, popularMovies, popularTv, topRated, anime, animeFallback,
+async function anilist(query: string, variables: Record<string, unknown>): Promise<any> {
+  let res: Response
+
+  try {
+    res = await fetch('https://graphql.anilist.co', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        query,
+        variables,
+      }),
+    })
+  } catch (error) {
+    console.error(
+      'AniList fetch failed:',
+      error
+    )
+
+    return null
+  }
+
+  if (!res.ok) return null
+  return res.json()
+}
+
+async function findTmdbAnimeByTitle(title: string, year?: number): Promise<any | null> {
+  if (!title) return null
+
+  const data = await tmdb(`/search/tv?query=${encodeURIComponent(title)}&page=1`)
+  const results = data.results || []
+
+  return (
+    results.find((item: any) => {
+      const itemYear = item.first_air_date ? Number(item.first_air_date.slice(0, 4)) : 0
+      return (
+        item.original_language === 'ja' &&
+        (item.genre_ids || []).includes(16) &&
+        (!year || !itemYear || Math.abs(itemYear - year) <= 1)
+      )
+    }) ||
+    results.find((item: any) => item.original_language === 'ja') ||
+    results[0] ||
+    null
+  )
+}
+
+async function getAniListAnimeCatalog(): Promise<TmdbItem[]> {
+  const query = `
+    query {
+      Page(page: 1, perPage: 18) {
+        media(type: ANIME, sort: TRENDING_DESC, status_not: NOT_YET_RELEASED) {
+          id
+          idMal
+          episodes
+          seasonYear
+          averageScore
+          title {
+            english
+            romaji
+          }
+          coverImage {
+            extraLarge
+            large
+          }
+          bannerImage
+          description(asHtml: false)
+          nextAiringEpisode {
+            airingAt
+          }
+        }
+      }
+    }
+  `
+
+  const data = await anilist(query, {})
+  const media = data?.data?.Page?.media || []
+  const mapped = await Promise.all(
+    media.map(async (item: any) => {
+      const title = item.title?.english || item.title?.romaji || ''
+      const tmdbMatch = await findTmdbAnimeByTitle(title, item.seasonYear)
+      if (!tmdbMatch?.id) return null
+
+      return {
+        id: tmdbMatch.id,
+        title,
+        poster: item.coverImage?.extraLarge || item.coverImage?.large || IMG(tmdbMatch.poster_path),
+        backdrop: item.bannerImage || IMG(tmdbMatch.backdrop_path, 'original'),
+        year: item.seasonYear || Number((tmdbMatch.first_air_date || '').slice(0, 4)) || 0,
+        releaseDate: tmdbMatch.first_air_date || '',
+        rating: 'TV-14',
+        meta: item.averageScore ? `${(item.averageScore / 10).toFixed(1)}` : '',
+        mediaType: 'tv' as const,
+        overview: item.description || tmdbMatch.overview || '',
+        originalLanguage: 'ja',
+        originCountry: ['JP'],
+        newEpisode: Boolean(item.nextAiringEpisode?.airingAt),
+        latestEpisodeDate: '',
+        genres: ['Animation'],
+        runtime: tmdbMatch.episode_run_time?.[0],
+      }
+    })
+  )
+
+  return mapped.filter(Boolean) as TmdbItem[]
+}
+
+async function searchAniListAnime(queryText: string): Promise<TmdbItem[]> {
+  if (!queryText.trim()) return []
+
+  const query = `
+    query ($search: String) {
+      Page(page: 1, perPage: 8) {
+        media(search: $search, type: ANIME, status_not: NOT_YET_RELEASED) {
+          id
+          idMal
+          episodes
+          seasonYear
+          averageScore
+          title {
+            english
+            romaji
+          }
+          coverImage {
+            extraLarge
+            large
+          }
+          bannerImage
+          description(asHtml: false)
+          nextAiringEpisode {
+            airingAt
+          }
+        }
+      }
+    }
+  `
+
+  const data = await anilist(query, {
+    search: queryText,
+  })
+  const media = data?.data?.Page?.media || []
+  const mapped = await Promise.all(
+    media.map(async (item: any) => {
+      const title = item.title?.english || item.title?.romaji || ''
+      const tmdbMatch = await findTmdbAnimeByTitle(title, item.seasonYear)
+      if (!tmdbMatch?.id) return null
+
+      return {
+        id: tmdbMatch.id,
+        title,
+        poster: item.coverImage?.extraLarge || item.coverImage?.large || IMG(tmdbMatch.poster_path),
+        backdrop: item.bannerImage || IMG(tmdbMatch.backdrop_path, 'original'),
+        year: item.seasonYear || Number((tmdbMatch.first_air_date || '').slice(0, 4)) || 0,
+        releaseDate: tmdbMatch.first_air_date || '',
+        rating: 'TV-14',
+        meta: item.averageScore ? `${(item.averageScore / 10).toFixed(1)}` : '',
+        mediaType: 'tv' as const,
+        overview: item.description || tmdbMatch.overview || '',
+        originalLanguage: 'ja',
+        originCountry: ['JP'],
+        newEpisode: Boolean(item.nextAiringEpisode?.airingAt),
+        latestEpisodeDate: '',
+        genres: ['Animation'],
+        runtime: tmdbMatch.episode_run_time?.[0],
+      }
+    })
+  )
+
+  return mapped.filter(Boolean) as TmdbItem[]
+}
+
+export async function getHomeCatalog(): Promise<HomeCatalog> {
+  if (homeCatalogPromise) {
+    return homeCatalogPromise
+  }
+
+  homeCatalogPromise = loadHomeCatalog().catch(error => {
+    homeCatalogPromise = null
+    throw error
+  })
+
+  return homeCatalogPromise
+}
+
+async function loadHomeCatalog(): Promise<HomeCatalog> {
+  const [trending, popularMovies, popularTv, topRated, aniListAnime,
     action, comedy, drama, horror, scifi, topTv, topRatedTv] = await Promise.all([
     tmdb('/trending/all/week'),
     tmdb('/movie/popular'),
     tmdb('/tv/popular'),
     tmdb('/movie/top_rated'),
-    tmdb('/trending/tv/week'),
-    tmdb('/discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc'),
+    getAniListAnimeCatalog(),
     tmdb('/discover/movie?with_genres=28&sort_by=popularity.desc'),
     tmdb('/discover/movie?with_genres=35&sort_by=popularity.desc'),
     tmdb('/discover/movie?with_genres=18&sort_by=popularity.desc'),
@@ -222,22 +453,7 @@ export async function getHomeCatalog() {
   const popularMovieItems = f(popularMovies.results, 'movie')
   const popularTvItems = f(popularTv.results, 'tv')
   const topRatedItems = f(topRated.results, 'movie')
-  const trendingAnimeItems = f(
-    anime.results.filter((r: any) =>
-      r.original_language === 'ja' &&
-      (r.genre_ids || []).includes(16)
-    ),
-    'tv'
-  )
-  const animeItems =
-    trendingAnimeItems.length >= 10
-      ? trendingAnimeItems
-      : [
-          ...trendingAnimeItems,
-          ...f(animeFallback.results, 'tv').filter(
-            item => !trendingAnimeItems.some(existing => existing.id === item.id)
-          ),
-        ]
+  const animeItems = aniListAnime
   const actionItems = f(action.results, 'movie')
   const comedyItems = f(comedy.results, 'movie')
   const dramaItems = f(drama.results, 'movie')
@@ -255,33 +471,20 @@ export async function getHomeCatalog() {
       }
     })
   )
-  const [
-    enrichedTrending,
-    enrichedPopularTv,
-    enrichedAnime,
-    enrichedTopTv,
-    enrichedTopRatedTv,
-  ] = await Promise.all([
-    enrichTvBadges([...heroTrending, ...trendingItems.slice(5)]),
-    enrichTvBadges(popularTvItems),
-    enrichTvBadges(animeItems),
-    enrichTvBadges(topTvItems),
-    enrichTvBadges(topRatedTvItems),
-  ])
 
   return {
-    trending: enrichedTrending,
+    trending: [...heroTrending, ...trendingItems.slice(5)],
     popularMovies: popularMovieItems,
-    popularTv: enrichedPopularTv,
+    popularTv: popularTvItems,
     topRated: topRatedItems,
-    anime: enrichedAnime,
+    anime: animeItems,
     action: actionItems,
     comedy: comedyItems,
     drama: dramaItems,
     horror: horrorItems,
     scifi: scifiItems,
-    topTv: enrichedTopTv,
-    topRatedTv: enrichedTopRatedTv,
+    topTv: topTvItems,
+    topRatedTv: topRatedTvItems,
   }
 }
 
@@ -319,10 +522,22 @@ export async function getTrailerKey(id: number, type: 'movie' | 'tv'): Promise<s
 
 export async function searchTmdb(query: string): Promise<TmdbItem[]> {
   if (!query.trim()) return []
-  const data = await tmdb(`/search/multi?query=${encodeURIComponent(query)}&page=1`)
-  return data.results
+  const [data, animeResults] = await Promise.all([
+    tmdb(`/search/multi?query=${encodeURIComponent(query)}&page=1`),
+    searchAniListAnime(query),
+  ])
+  const tmdbResults = data.results
     .filter((r: any) => r.poster_path && (r.media_type === 'movie' || r.media_type === 'tv'))
     .map((r: any) => mapItem(r))
+  const seen = new Set<string>()
+
+  return [...animeResults, ...tmdbResults]
+    .filter(item => {
+      const key = `${item.mediaType}-${item.id}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
     .slice(0, 20)
 }
 
