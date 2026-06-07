@@ -71,6 +71,7 @@ export default function PlayerSidebar({
 
   'BACKUP',
   'NHD',
+  'ANYSTREAM',
 
   'MULTILANGUAGE',
   'PREMIUM EMBEDS',
