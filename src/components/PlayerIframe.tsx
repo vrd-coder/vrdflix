@@ -22,12 +22,7 @@ function PlayerIframe({ iframeRef, src, title, adShield }: Props) {
         background: '#000'
       }}
       allowFullScreen
-      allow="
-        autoplay;
-        fullscreen;
-        picture-in-picture;
-        encrypted-media;
-      "
+      allow="fullscreen *; autoplay *; picture-in-picture *; encrypted-media *"
       title={title}
     />
   )

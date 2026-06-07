@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useRef,
   useState
 } from 'react'
 
@@ -15,19 +14,8 @@ import {
 } from '../lib/tmdb'
 
 import {
-  getProgress,
-  getSettings,
   saveProgress
 } from '../lib/storage'
-
-import {
-  getMegaplayEmbedUrl,
-  getAnimeSeasonList,
-  getAnimeStreamInfo,
-  isAnimeSeries,
-  type AnimeSeasonInfo,
-  type AnimeStreamInfo
-} from '../lib/anime'
 
 import type {
   TmdbItem
@@ -35,9 +23,6 @@ import type {
 
 import PlayerSidebar
 from '../components/PlayerSidebar'
-
-import PlayerFrameControls from '../components/PlayerFrameControls'
-import PlayerIframe from '../components/PlayerIframe'
 
 export default function WatchTvPage() {
   const {
@@ -71,22 +56,6 @@ export default function WatchTvPage() {
   ] = useState(false)
 
   const [
-    playerControlsVisible,
-    setPlayerControlsVisible
-  ] = useState(true)
-
-  const [
-    playerAdShield,
-    setPlayerAdShield
-  ] = useState(() => getSettings().playerAdShield)
-
-  const shellRef =
-    useRef<HTMLDivElement>(null)
-
-  const iframeRef =
-    useRef<HTMLIFrameElement>(null)
-
-  const [
     selectedServer,
     setSelectedServer
   ] = useState(() => {
@@ -97,48 +66,6 @@ export default function WatchTvPage() {
     )
   })
 
-  const [
-    serverPreferenceLocked,
-    setServerPreferenceLocked
-  ] = useState(() =>
-    Boolean(
-      localStorage.getItem(
-        `server_tv_${id}`
-      )
-    )
-  )
-
-  const [
-    animeLanguage,
-    setAnimeLanguage
-  ] = useState<'sub' | 'dub'>(() => {
-    return (
-      localStorage.getItem(
-        `anime_language_${id}`
-      ) as 'sub' | 'dub'
-    ) || 'sub'
-  })
-
-  const [
-    animeInfo,
-    setAnimeInfo
-  ] = useState<AnimeStreamInfo | null>(null)
-
-  const [
-    animeSeasons,
-    setAnimeSeasons
-  ] = useState<AnimeSeasonInfo[]>([])
-
-  const [
-    megaplayEmbedUrl,
-    setMegaplayEmbedUrl
-  ] = useState('')
-
-  const [
-    megaplayLoading,
-    setMegaplayLoading
-  ] = useState(false)
-
   const numId =
     Number(id)
 
@@ -147,46 +74,6 @@ export default function WatchTvPage() {
 
   const currentEpisode =
     Number(episode) || 1
-
-  const isAnime =
-    Boolean(animeInfo) ||
-    animeSeasons.length > 0 ||
-    isAnimeSeries(show)
-
-  const currentAnimeSeason =
-    animeSeasons.find(
-      item =>
-        item.season === currentSeason
-    ) ||
-    animeInfo
-
-  const megaplayFallbackUrl =
-    currentAnimeSeason?.malId
-      ? `https://megaplay.buzz/stream/mal/${currentAnimeSeason.malId}/${currentEpisode}/${animeLanguage}`
-      : currentAnimeSeason?.anilistId
-        ? `https://megaplay.buzz/stream/ani/${currentAnimeSeason.anilistId}/${currentEpisode}/${animeLanguage}`
-        : ''
-
-  const handleSelectServer = (
-    server: string
-  ) => {
-    setServerPreferenceLocked(true)
-    setSelectedServer(server)
-  }
-
-  useEffect(() => {
-    const savedServer =
-      localStorage.getItem(
-        `server_tv_${id}`
-      )
-
-    setServerPreferenceLocked(
-      Boolean(savedServer)
-    )
-    setSelectedServer(
-      savedServer || 'MAIN 1'
-    )
-  }, [id])
 
   const tvServers = {
     'MAIN 1':
@@ -211,14 +98,7 @@ export default function WatchTvPage() {
       `https://vidsrc.wtf/2/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
 
     'PREMIUM EMBEDS':
-      `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
-
-    MEGAPLAY:
-      megaplayFallbackUrl ||
-      megaplayEmbedUrl ||
-      (megaplayLoading
-        ? 'about:blank'
-        : 'about:blank')
+      `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`
   }
 
   const embedUrl =
@@ -226,124 +106,19 @@ export default function WatchTvPage() {
       selectedServer as keyof typeof tvServers
     ]
 
-  const isVidsrcServer =
-    selectedServer === 'MAIN 2' ||
-    selectedServer === 'MULTILANGUAGE'
-
-  useEffect(() => {
-    const syncSettings = () => {
-      setPlayerAdShield(
-        getSettings().playerAdShield
-      )
-    }
-
-    window.addEventListener(
-      'storage',
-      syncSettings
-    )
-
-    return () => {
-      window.removeEventListener(
-        'storage',
-        syncSettings
-      )
-    }
-  }, [])
-
-  const displaySeasons =
-    animeSeasons.length > 0
-      ? animeSeasons.map(item => ({
-          season: item.season,
-          name: item.title || `Season ${item.season}`,
-          episodes: item.episodes,
-          showSeasonSelector: item.showSeasonSelector
-        }))
-      : (show as any)?.seasons
-
-  const currentSeasonAnimeEpisodes =
-    displaySeasons?.find(
-      (item: any) =>
-        Number(item.season) ===
-        currentSeason
-    )?.episodes
-
-  const animeEpisodeCount =
-    currentSeasonAnimeEpisodes ||
-    currentAnimeSeason?.episodes ||
-    episodes.length
-
-  const animeNextAiringText =
-    currentAnimeSeason?.nextAiringAt
-      ? `Next episode scheduled for ${new Date(
-          currentAnimeSeason.nextAiringAt * 1000
-        ).toLocaleString(undefined, {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          timeZoneName: 'short',
-        })}`
-      : ''
-
-  useEffect(() => {
-    if (!isVidsrcServer) {
-      setPlayerControlsVisible(true)
-      return
-    }
-
-    let timer = 0
-
-    const showControls = () => {
-      setPlayerControlsVisible(true)
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => {
-        setPlayerControlsVisible(false)
-      }, 2600)
-    }
-
-    showControls()
-
-    window.addEventListener('mousemove', showControls)
-    window.addEventListener('touchstart', showControls)
-    window.addEventListener('pointerdown', showControls)
-
-    return () => {
-      window.clearTimeout(timer)
-      window.removeEventListener('mousemove', showControls)
-      window.removeEventListener('touchstart', showControls)
-      window.removeEventListener('pointerdown', showControls)
-    }
-  }, [isVidsrcServer, embedUrl])
-
   /* ─────────────────────────
      SAVE SERVER
   ───────────────────────── */
 
   useEffect(() => {
-    if (
-      !serverPreferenceLocked &&
-      selectedServer === 'MAIN 1'
-    ) {
-      return
-    }
-
     localStorage.setItem(
       `server_tv_${id}`,
       selectedServer
     )
   }, [
-    serverPreferenceLocked,
     selectedServer,
     id
   ])
-
-  useEffect(() => {
-    localStorage.setItem(
-      `anime_language_${id}`,
-      animeLanguage
-    )
-  }, [animeLanguage, id])
 
   /* ─────────────────────────
      LOAD EPISODES
@@ -381,118 +156,12 @@ export default function WatchTvPage() {
     numId
   ])
 
-  useEffect(() => {
-    let cancelled = false
-
-    if (!show) {
-      setAnimeInfo(null)
-      setAnimeSeasons([])
-      setMegaplayEmbedUrl('')
-      setMegaplayLoading(false)
-      return
-    }
-
-    Promise.all([
-      getAnimeStreamInfo(show.title),
-      getAnimeSeasonList(show.title)
-    ])
-      .then(([info, seasons]) => {
-        if (!cancelled) {
-          setAnimeInfo(info)
-          setAnimeSeasons(seasons)
-
-          if (
-            (info || seasons.length > 0) &&
-            !serverPreferenceLocked &&
-            selectedServer !== 'MEGAPLAY'
-          ) {
-            setSelectedServer('MEGAPLAY')
-          }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setAnimeInfo(null)
-          setAnimeSeasons([])
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [
-    show,
-    selectedServer,
-    serverPreferenceLocked
-  ])
-
-  useEffect(() => {
-    let cancelled = false
-
-    setMegaplayEmbedUrl('')
-
-    if (!show || !currentAnimeSeason) {
-      setMegaplayLoading(false)
-      return
-    }
-
-    if (megaplayFallbackUrl) {
-      setMegaplayLoading(false)
-      return
-    }
-
-    setMegaplayLoading(true)
-
-    getMegaplayEmbedUrl({
-      title: show.title,
-      episode: currentEpisode,
-      language: animeLanguage,
-      malId: currentAnimeSeason?.malId,
-      anilistId: currentAnimeSeason?.anilistId,
-    })
-      .then(url => {
-        if (!cancelled) {
-          setMegaplayEmbedUrl(url)
-          setMegaplayLoading(false)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setMegaplayEmbedUrl('')
-          setMegaplayLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [
-    show,
-    currentAnimeSeason,
-    currentEpisode,
-    animeLanguage,
-    megaplayFallbackUrl
-  ])
-
   /* ─────────────────────────
      PLAYER EVENTS
   ───────────────────────── */
 
   useEffect(() => {
     if (!show) return
-
-    const isIndianShow =
-      show.originalLanguage === 'hi' ||
-      show.originCountry?.includes('IN')
-
-    if (
-      isIndianShow &&
-      !serverPreferenceLocked &&
-      selectedServer !== 'MULTILANGUAGE'
-    ) {
-      setSelectedServer('MULTILANGUAGE')
-      return
-    }
 
     const handler = (
       event: MessageEvent
@@ -646,41 +315,6 @@ export default function WatchTvPage() {
             })
           }
         }
-
-        if (
-          (msg?.event === 'time' ||
-            msg?.type === 'watching-log' ||
-            msg?.event === 'complete') &&
-          selectedServer === 'MEGAPLAY'
-        ) {
-          const watched =
-            msg.time ||
-            msg.currentTime ||
-            0
-          const duration =
-            msg.duration ||
-            0
-
-          if (duration > 0) {
-            saveProgress({
-              id: numId,
-              mediaType: 'tv',
-              title: show.title,
-              poster: show.poster,
-              backdrop: show.backdrop,
-              progress:
-                msg.percent ||
-                Math.round(
-                  (watched / duration) *
-                    100
-                ),
-              timestamp: watched,
-              duration,
-              season: currentSeason,
-              episode: currentEpisode
-            })
-          }
-        }
       } catch {}
     }
 
@@ -699,133 +333,11 @@ export default function WatchTvPage() {
     numId,
     currentSeason,
     currentEpisode,
-    serverPreferenceLocked,
-    selectedServer
-  ])
-
-  useEffect(() => {
-    if (!show) return
-
-    const startedAt =
-      Date.now()
-
-    const initialProgress =
-      getProgress(
-        numId,
-        'tv'
-      )
-
-    const currentEpisodeData =
-      episodes.find(
-        ep =>
-          Number(
-            ep.episode ||
-              ep.episode_number
-          ) === currentEpisode
-      )
-
-    const initialTimestamp =
-      initialProgress?.season ===
-        currentSeason &&
-      initialProgress?.episode ===
-        currentEpisode
-        ? initialProgress.timestamp
-        : 0
-
-    const duration =
-      (currentEpisodeData?.runtime
-        ? currentEpisodeData.runtime * 60
-        : 0) ||
-      initialProgress?.duration ||
-      0
-
-    const saveFallbackProgress = () => {
-      const elapsed =
-        Math.floor(
-          (Date.now() - startedAt) /
-            1000
-        )
-
-      const existing =
-        getProgress(
-          numId,
-          'tv'
-        )
-
-      if (
-        elapsed < 20 &&
-        !existing
-      ) {
-        return
-      }
-
-      const sameEpisode =
-        existing?.season ===
-          currentSeason &&
-        existing?.episode ===
-          currentEpisode
-
-      const timestamp =
-        Math.max(
-          sameEpisode
-            ? existing?.timestamp || 0
-            : 0,
-          initialTimestamp + elapsed
-        )
-
-      saveProgress({
-        id: numId,
-        mediaType: 'tv',
-        title: show.title,
-        poster: show.poster,
-        backdrop: show.backdrop,
-        progress: duration
-          ? Math.min(
-              99,
-              Math.max(
-                2,
-                Math.round(
-                  (timestamp / duration) *
-                    100
-                )
-              )
-            )
-          : sameEpisode
-            ? Math.max(
-                existing?.progress || 0,
-                2
-              )
-            : 2,
-        timestamp,
-        duration,
-        season: currentSeason,
-        episode: currentEpisode
-      })
-    }
-
-    const timer =
-      window.setInterval(
-        saveFallbackProgress,
-        15000
-      )
-
-    return () => {
-      window.clearInterval(timer)
-      saveFallbackProgress()
-    }
-  }, [
-    show,
-    episodes,
-    numId,
-    currentSeason,
-    currentEpisode,
     selectedServer
   ])
 
   return (
     <div
-      ref={shellRef}
-      className={isVidsrcServer && !playerControlsVisible ? 'player-controls-idle' : ''}
       style={{
         position: 'fixed',
 
@@ -847,7 +359,6 @@ export default function WatchTvPage() {
       {/* Back Button */}
 
       <button
-        className="player-back-button"
         onClick={() => {
           window.location.href =
             '/'
@@ -910,28 +421,20 @@ export default function WatchTvPage() {
 
       {/* Player */}
 
-      <PlayerIframe
-        iframeRef={iframeRef}
-        src={embedUrl}
-        adShield={playerAdShield}
-        title={show?.title || 'TV Show'}
-      />
-
-      <PlayerFrameControls
-        targetRef={shellRef}
-        iframeRef={iframeRef}
-        show={isVidsrcServer}
-        visible={playerControlsVisible}
-      />
-
-      {isVidsrcServer && !playerControlsVisible && (
-        <button
-          type="button"
-          className="player-wake-layer"
-          aria-label="Show player controls"
-          onClick={() => setPlayerControlsVisible(true)}
-        />
-      )}
+      <iframe
+  src={embedUrl}
+  style={{
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100dvh',
+    border: 'none',
+    background: '#000'
+  }}
+  allowFullScreen
+  allow="fullscreen *; autoplay *; picture-in-picture *; encrypted-media *"
+  title={show?.title || 'TV Show'}
+/>
 
       {/* Sidebar */}
 
@@ -944,11 +447,12 @@ export default function WatchTvPage() {
           selectedServer
         }
         setSelectedServer={
-          handleSelectServer
+          setSelectedServer
         }
         isTv={true}
         seasons={
-          displaySeasons
+          (show as any)
+            ?.seasons
         }
         currentSeason={
           currentSeason
@@ -958,24 +462,6 @@ export default function WatchTvPage() {
         }
         episodes={
           episodes
-        }
-        isAnime={
-          isAnime
-        }
-        animeLanguage={
-          animeLanguage
-        }
-        onAnimeLanguageChange={
-          setAnimeLanguage
-        }
-        animeEpisodeCount={
-          animeEpisodeCount
-        }
-        animeNextAiringText={
-          animeNextAiringText
-        }
-        controlsVisible={
-          !isVidsrcServer || playerControlsVisible
         }
         onSeasonChange={season => {
           navigate(
