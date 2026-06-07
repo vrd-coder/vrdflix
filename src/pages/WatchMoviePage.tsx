@@ -5,7 +5,8 @@ import {
 } from 'react'
 
 import {
-  useParams
+  useParams,
+  useNavigate
 } from 'react-router-dom'
 
 import {
@@ -31,6 +32,8 @@ export default function WatchMoviePage() {
     useParams<{
       id: string
     }>()
+
+    const navigate = useNavigate()
 
   const [
     movie,
@@ -471,8 +474,7 @@ export default function WatchMoviePage() {
       <button
         className="player-back-button"
         onClick={() => {
-          window.location.href =
-            '/'
+          navigate('/')
         }}
         style={{
           position:

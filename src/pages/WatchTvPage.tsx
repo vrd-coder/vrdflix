@@ -360,8 +360,7 @@ export default function WatchTvPage() {
 
       <button
         onClick={() => {
-          window.location.href =
-            '/'
+          navigate('/')
         }}
         style={{
           position:
