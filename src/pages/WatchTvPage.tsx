@@ -62,7 +62,7 @@ export default function WatchTvPage() {
     return (
       localStorage.getItem(
         `server_tv_${id}`
-      ) || 'MAIN 1'
+      ) || 'PEACH'
     )
   })
 
@@ -76,31 +76,45 @@ export default function WatchTvPage() {
     Number(episode) || 1
 
   const tvServers = {
-    'MAIN 1':
-      `https://player.videasy.net/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914&overlay=true&autoplayNextEpisode=true`,
+  'PEACH':
+    `https://peachify.top/embed/tv/${id}/${currentSeason}/${currentEpisode}?dub=Hindi&sub=English&autoNext=30&accent=E50914`,
 
-    'MAIN 2':
-      `https://vidsrc.wtf/1/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+  'FAST':
+    `https://vidfast.pro/tv/${id}/${currentSeason}/${currentEpisode}?autoPlay=true&theme=E50914&nextButton=true&autoNext=true`,
 
-    'MAIN 3':
-      `https://vidup.to/tv/${id}/${currentSeason}/${currentEpisode}?autoPlay=true&theme=E50914&hideServer=true`,
+  'MAIN 1':
+    `https://player.videasy.net/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914&overlay=true&autoplayNextEpisode=true`,
 
-    'MAIN 4':
-      `https://vidlink.pro/tv/${id}/${currentSeason}/${currentEpisode}?primaryColor=E50914&title=false&poster=false`,
+  'MAIN 2':
+    `https://vidsrc.wtf/1/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
 
-    'MAIN 5':
-      `https://vidrock.ru/tv/${id}/${currentSeason}/${currentEpisode}?autoplay=true&autonext=true&episodeselector=false&theme=E50914&download=false`,
+  'MAIN 3':
+    `https://vidup.to/tv/${id}/${currentSeason}/${currentEpisode}?autoPlay=true&theme=E50914&hideServer=true`,
 
-    'MAIN 6':
-      `https://player.vidzee.wtf/embed/tv/${id}/${currentSeason}/${currentEpisode}`,
+  'MAIN 4':
+    `https://vidlink.pro/tv/${id}/${currentSeason}/${currentEpisode}?primaryColor=E50914&title=false&poster=false`,
 
-    MULTILANGUAGE:
-      `https://vidsrc.wtf/2/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+  'MAIN 5':
+    `https://vidrock.ru/tv/${id}/${currentSeason}/${currentEpisode}?autoplay=true&autonext=true&episodeselector=false&theme=E50914&download=false`,
 
-    'PREMIUM EMBEDS':
-      `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`
-  }
+  'MAIN 6':
+    `https://player.vidzee.wtf/embed/tv/${id}/${currentSeason}/${currentEpisode}`,
 
+  'BACKUP':
+    `https://vidlux.xyz/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+
+  'NHD':
+    `https://nhdapi.com/embed/tv/${id}/${currentSeason}/${currentEpisode}?lang=Hindi&autoplay=true&autonext=true&primarycolor=E50914`,
+
+  'ANYSTREAM':
+    `https://anyembed.com/embed/tmdb-tv-${id}-${currentSeason}-${currentEpisode}?theme=red`,
+
+  'MULTILANGUAGE':
+    `https://vidsrc.wtf/2/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+
+  'PREMIUM EMBEDS':
+    `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`
+}
   const embedUrl =
     tvServers[
       selectedServer as keyof typeof tvServers

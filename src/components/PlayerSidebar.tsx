@@ -57,17 +57,24 @@ export default function PlayerSidebar({
   })
 
   const servers = [
-    ...(isAnime ? ['MEGAPLAY'] : []),
-    'MAIN 1',
-    'MAIN 2',
-    'MAIN 3',
-    'MAIN 4',
-    'MAIN 5',
-    'MAIN 6',
-    'MULTILANGUAGE',
-    'PREMIUM EMBEDS',
-  ]
+  ...(isAnime ? ['MEGAPLAY'] : []),
 
+  'PEACH',
+  'FAST',
+
+  'MAIN 1',
+  'MAIN 2',
+  'MAIN 3',
+  'MAIN 4',
+  'MAIN 5',
+  'MAIN 6',
+
+  'BACKUP',
+  'NHD',
+
+  'MULTILANGUAGE',
+  'PREMIUM EMBEDS',
+]
   const animeTotal =
     animeEpisodeCount ||
     seasons?.find(season => Number(season.season) === currentSeason)?.episodes ||

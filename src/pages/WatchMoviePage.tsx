@@ -70,7 +70,7 @@ export default function WatchMoviePage() {
     return (
       localStorage.getItem(
         `server_movie_${id}`
-      ) || 'MAIN 1'
+      ) || 'PEACH'
     )
   })
 
@@ -91,34 +91,49 @@ export default function WatchMoviePage() {
       : 0
 
   const movieServers = {
-    'MAIN 1':
-      `https://player.videasy.net/movie/${id}?color=E50914&overlay=true${
-        startSec > 0
-          ? `&progress=${startSec}`
-          : ''
-      }`,
+  'PEACH':
+    `https://peachify.top/embed/movie/${id}?dub=Hindi&sub=English&accent=E50914`,
 
-    'MAIN 2':
-      `https://vidsrc.wtf/1/movie/${id}?color=E50914`,
+  'FAST':
+    `https://vidfast.pro/movie/${id}?autoPlay=true&theme=E50914`,
 
-    'MAIN 3':
-      `https://vidup.to/movie/${id}?autoPlay=true&theme=E50914&hideServer=true`,
+  'MAIN 1':
+    `https://player.videasy.net/movie/${id}?color=E50914&overlay=true${
+      startSec > 0
+        ? `&progress=${startSec}`
+        : ''
+    }`,
 
-    'MAIN 4':
-      `https://vidlink.pro/movie/${id}?primaryColor=E50914&title=false&poster=false`,
+  'MAIN 2':
+    `https://vidsrc.wtf/1/movie/${id}?color=E50914`,
 
-    'MAIN 5':
-      `https://vidrock.ru/movie/${id}?autoplay=true&theme=E50914&download=false`,
+  'MAIN 3':
+    `https://vidup.to/movie/${id}?autoPlay=true&theme=E50914&hideServer=true`,
 
-    'MAIN 6':
-      `https://player.vidzee.wtf/embed/movie/${id}`,
+  'MAIN 4':
+    `https://vidlink.pro/movie/${id}?primaryColor=E50914&title=false&poster=false`,
 
-    MULTILANGUAGE:
-      `https://vidsrc.wtf/2/movie/${id}?color=E50914`,
+  'MAIN 5':
+    `https://vidrock.ru/movie/${id}?autoplay=true&theme=E50914&download=false`,
 
-    'PREMIUM EMBEDS':
-      `https://vidsrc.wtf/4/movie/${id}?color=E50914`
-  }
+  'MAIN 6':
+    `https://player.vidzee.wtf/embed/movie/${id}`,
+
+  'BACKUP':
+    `https://vidlux.xyz/embed/movie/${id}?color=E50914`,
+
+  'NHD':
+    `https://nhdapi.com/embed/movie/${id}?lang=Hindi&autoplay=true&primarycolor=E50914`,
+
+  'ANYSTREAM':
+    `https://anyembed.com/embed/tmdb-movie-${id}?theme=red`,
+
+  'MULTILANGUAGE':
+    `https://vidsrc.wtf/2/movie/${id}?color=E50914`,
+
+  'PREMIUM EMBEDS':
+    `https://vidsrc.wtf/4/movie/${id}?color=E50914`
+}
 
   const embedUrl =
     movieServers[
