@@ -116,7 +116,7 @@ useEffect(() => {
       setSearching(true)
       try { setResults(await searchTmdb(query)) } catch { setResults([]) }
       finally { setSearching(false) }
-    }, 350)
+    }, 200)
     return () => clearTimeout(t)
   }, [query])
 

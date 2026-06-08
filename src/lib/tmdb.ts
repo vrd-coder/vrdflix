@@ -522,22 +522,92 @@ export async function getTrailerKey(id: number, type: 'movie' | 'tv'): Promise<s
 
 export async function searchTmdb(query: string): Promise<TmdbItem[]> {
   if (!query.trim()) return []
+
+  const q = query.toLowerCase().trim()
+
   const [data, animeResults] = await Promise.all([
     tmdb(`/search/multi?query=${encodeURIComponent(query)}&page=1`),
     searchAniListAnime(query),
   ])
+
   const tmdbResults = data.results
-    .filter((r: any) => r.poster_path && (r.media_type === 'movie' || r.media_type === 'tv'))
+    .filter(
+      (r: any) =>
+        r.poster_path &&
+        (r.media_type === 'movie' ||
+          r.media_type === 'tv')
+    )
     .map((r: any) => mapItem(r))
+
   const seen = new Set<string>()
 
-  return [...animeResults, ...tmdbResults]
+  const allResults = [
+    ...tmdbResults,
+    ...animeResults
+  ]
     .filter(item => {
       const key = `${item.mediaType}-${item.id}`
-      if (seen.has(key)) return false
+
+      if (seen.has(key))
+        return false
+
       seen.add(key)
       return true
     })
+
+  const scoreItem = (
+    item: TmdbItem
+  ) => {
+    const title =
+      item.title.toLowerCase()
+
+    let score = 0
+
+    if (title === q)
+      score += 100000
+
+    if (title.startsWith(q))
+      score += 50000
+
+    if (title.includes(q))
+      score += 10000
+
+    if (
+      item.mediaType ===
+      'movie'
+    )
+      score += 5000
+
+    if (
+      item.mediaType === 'tv' &&
+      !(
+        item.originalLanguage ===
+          'ja' &&
+        item.genres?.includes(
+          'Animation'
+        )
+      )
+    )
+      score += 3000
+
+    if (
+      item.originalLanguage ===
+        'ja' &&
+      item.genres?.includes(
+        'Animation'
+      )
+    )
+      score -= 5000
+
+    return score
+  }
+
+  return allResults
+    .sort(
+      (a, b) =>
+        scoreItem(b) -
+        scoreItem(a)
+    )
     .slice(0, 20)
 }
 
