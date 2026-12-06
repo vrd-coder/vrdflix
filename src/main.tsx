@@ -25,7 +25,16 @@ window.addEventListener('vite:preloadError', (event) => {
 })
 
 if (import.meta.env.PROD) {
-  import('virtual:pwa-register')
+  void import('virtual:pwa-register').then(({ registerSW }) => {
+    registerSW({
+      immediate: true,
+      onRegisterError(error) {
+        console.error('Could not register the VRDFLIX service worker:', error)
+      },
+    })
+  }).catch(error => {
+    console.error('Could not load the VRDFLIX service worker registration:', error)
+  })
 } else if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(registrations => {
     registrations.forEach(registration => registration.unregister())
