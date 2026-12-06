@@ -69,6 +69,7 @@ export default function Footer() {
       links: [
         ['Movies', '/movies'],
         ['TV Shows', '/tv-shows'],
+        ['Random Pick', '/random-pick'],
         ['My List', '/my-list']
       ]
     },

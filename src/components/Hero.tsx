@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Play, Info } from 'lucide-react'
 import type { TmdbItem } from '../lib/tmdb'
 
@@ -11,24 +11,40 @@ export default function Hero({ items, onInfo }: Props) {
   const [current, setCurrent] = useState(0)
   const [visible, setVisible] = useState(true)
   const [playTrailer, setPlayTrailer] = useState(false)
+  const slideTimer = useRef<number | null>(null)
 
   const item = items[current]
+  const slideCount = Math.min(items.length, 5)
+
+  const transitionTo = useCallback((next: number | ((current: number) => number)) => {
+    if (slideTimer.current !== null) window.clearTimeout(slideTimer.current)
+    setVisible(false)
+    setPlayTrailer(false)
+    slideTimer.current = window.setTimeout(() => {
+      setCurrent(current => typeof next === 'function' ? next(current) : next)
+      setVisible(true)
+      slideTimer.current = null
+    }, 300)
+  }, [])
 
   useEffect(() => {
-    if (items.length <= 1) return
-
-    const t = setInterval(() => {
-      setVisible(false)
-      setPlayTrailer(false)
-
-      setTimeout(() => {
-        setCurrent(c => (c + 1) % Math.min(items.length, 5))
-        setVisible(true)
-      }, 500)
+    if (slideCount <= 1) return
+    const t = window.setInterval(() => {
+      transitionTo(current => (current + 1) % slideCount)
     }, 12000)
 
-    return () => clearInterval(t)
-  }, [items.length])
+    return () => {
+      window.clearInterval(t)
+      if (slideTimer.current !== null) {
+        window.clearTimeout(slideTimer.current)
+        slideTimer.current = null
+      }
+    }
+  }, [slideCount, transitionTo])
+
+  useEffect(() => {
+    setCurrent(current => Math.min(current, Math.max(slideCount - 1, 0)))
+  }, [slideCount])
 
   useEffect(() => {
     setPlayTrailer(false)
@@ -331,34 +347,42 @@ export default function Hero({ items, onInfo }: Props) {
           bottom: 'clamp(1.5rem, 4vw, 4rem)',
           right: 'clamp(1.5rem, 4vw, 4rem)',
           display: 'flex',
-          gap: 6
+          gap: 2,
+          zIndex: 10
         }}
       >
-        {items.slice(0, 5).map((_, i) => (
+        {items.slice(0, 5).map((slide, i) => (
           <button
             key={i}
-            onClick={() => {
-              setVisible(false)
-              setPlayTrailer(false)
-
-              setTimeout(() => {
-                setCurrent(i)
-                setVisible(true)
-              }, 300)
-            }}
+            className="hero-slide-dot"
+            type="button"
+            aria-label={`Show featured title ${i + 1}: ${slide.title}`}
+            aria-pressed={i === current}
+            title={`Show ${slide.title}`}
+            onClick={() => transitionTo(i)}
             style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 30,
+              height: 30,
+              padding: 0,
+              border: 'none',
+              cursor: 'pointer',
+              background: 'transparent',
+              WebkitTapHighlightColor: 'transparent'
+            }}
+          >
+            <span style={{
+              display: 'block',
               width: i === current ? 20 : 6,
               height: 6,
               borderRadius: 3,
-              border: 'none',
-              cursor: 'pointer',
-              background:
-                i === current
-                  ? 'var(--red)'
-                  : 'rgba(255,255,255,0.3)',
-              transition: 'all 0.3s'
-            }}
-          />
+              background: i === current ? 'var(--red)' : 'rgba(255,255,255,0.45)',
+              boxShadow: i === current ? '0 0 12px rgba(229,9,20,0.65)' : 'none',
+              transition: 'all 0.25s ease',
+            }} />
+          </button>
         ))}
       </div>
     </section>

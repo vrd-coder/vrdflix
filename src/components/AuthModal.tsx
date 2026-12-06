@@ -27,6 +27,36 @@ import {
   getCloudSearchHistory
 } from '../lib/cloud'
 
+async function restoreCloudAccountData(uid: string) {
+  const [watchlist, history, servers, searches] = await Promise.allSettled([
+    getCloudWatchlist(uid),
+    getCloudHistory(uid),
+    getCloudServers(uid),
+    getCloudSearchHistory(uid),
+  ])
+
+  if (watchlist.status === 'fulfilled' && watchlist.value.length) {
+    localStorage.setItem('vrdflix_watchlist', JSON.stringify(watchlist.value))
+  }
+  if (history.status === 'fulfilled' && history.value.length) {
+    localStorage.setItem('vrdflix_history', JSON.stringify(history.value))
+  }
+  if (searches.status === 'fulfilled' && searches.value.length) {
+    localStorage.setItem('vrdflix_searches', JSON.stringify(searches.value))
+  }
+  if (servers.status === 'fulfilled') {
+    Object.entries(servers.value || {}).forEach(([key, value]) => localStorage.setItem(key, String(value)))
+  }
+}
+
+function googleSignInErrorMessage(code?: string) {
+  if (code === 'auth/popup-closed-by-user') return 'Google sign-in was cancelled.'
+  if (code === 'auth/popup-blocked') return 'Your browser blocked the Google sign-in window. Allow pop-ups and try again.'
+  if (code === 'auth/unauthorized-domain') return 'This website domain is not authorized for Google sign-in in Firebase.'
+  if (code === 'auth/operation-not-allowed') return 'Google sign-in is not enabled for this Firebase project.'
+  return `Google sign-in failed${code ? ` (${code})` : ''}. Please try again.`
+}
+
 interface Props {
   onClose: () => void
   onSuccess: () => void
@@ -170,57 +200,7 @@ export default function AuthModal({
             password
           )
 
-        const watchlist =
-          await getCloudWatchlist(
-            cred.user.uid
-          )
-
-       const history =
-  await getCloudHistory(
-    cred.user.uid
-  )
-
-const servers =
-  await getCloudServers(
-    cred.user.uid
-  )
-
-const searches =
-  await getCloudSearchHistory(
-    cred.user.uid
-  )
-
-if (watchlist.length) {
-  localStorage.setItem(
-    'vrdflix_watchlist',
-    JSON.stringify(watchlist)
-  )
-}
-
-if (history.length) {
-  localStorage.setItem(
-    'vrdflix_history',
-    JSON.stringify(history)
-  )
-}
-
-if (searches.length) {
-  localStorage.setItem(
-    'vrdflix_searches',
-    JSON.stringify(searches)
-  )
-}
-
-Object.entries(
-  servers || {}
-).forEach(
-  ([key, value]) => {
-    localStorage.setItem(
-      key,
-      String(value)
-    )
-  }
-)
+        void restoreCloudAccountData(cred.user.uid)
 
         setUser({
           name:
@@ -468,58 +448,7 @@ Object.entries(
                 const user =
                   result.user
 
-                const watchlist =
-                  await getCloudWatchlist(
-                    user.uid
-                  )
-
-               const history =
-  await getCloudHistory(
-    user.uid
-  )
-
-const servers =
-  await getCloudServers(
-    user.uid
-  )
-
-const searches =
-  await getCloudSearchHistory(
-    user.uid
-  )
-
-if (watchlist.length) {
-  localStorage.setItem(
-    'vrdflix_watchlist',
-    JSON.stringify(watchlist)
-  )
-}
-
-if (history.length) {
-  localStorage.setItem(
-    'vrdflix_history',
-    JSON.stringify(history)
-  )
-}
-
-if (searches.length) {
-  localStorage.setItem(
-    'vrdflix_searches',
-    JSON.stringify(searches)
-  )
-}
-
-Object.entries(
-  servers || {}
-).forEach(
-  ([key, value]) => {
-    localStorage.setItem(
-      key,
-      String(value)
-    )
-  }
-)
-
+                setError('')
                 setUser({
                   name:
                     user.displayName ||
@@ -540,19 +469,9 @@ Object.entries(
                 })
 
                 onSuccess()
+                void restoreCloudAccountData(user.uid)
               } catch (err: any) {
-                if (
-                  err.code ===
-                  'auth/popup-closed-by-user'
-                ) {
-                  setError(
-                    'Google sign in cancelled.'
-                  )
-                } else {
-                  setError(
-                    'Google sign in failed.'
-                  )
-                }
+                setError(googleSignInErrorMessage(err?.code))
               }
             }}
             style={{

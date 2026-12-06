@@ -203,6 +203,8 @@ const removeHistory = (term: string) => {
                 { label: 'TV Shows', href: '/tv-shows' },
                 { label: 'Movies', href: '/movies' },
                 { label: 'Anime', href: 'https://www.enma.lol/', external: true },
+                { label: 'Sports', href: '/sports' },
+                { label: 'Random Pick', href: '/random-pick' },
                 { label: 'My List', action: openMyList },
                 { label: 'Browse by Languages', href: '/browse-languages' },
               ].map(({ label, href, external, action }, i) => (

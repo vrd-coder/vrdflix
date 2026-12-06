@@ -59,11 +59,11 @@ export default function WatchTvPage() {
     selectedServer,
     setSelectedServer
   ] = useState(() => {
-    return (
-      localStorage.getItem(
-        `server_tv_${id}`
-      ) || 'PEACH'
-    )
+    const savedServer = localStorage.getItem(`server_tv_${id}`)
+    if (savedServer === 'PEACH' || savedServer === 'VIDMARIO') return 'VRDFLIX 1'
+    if (savedServer === 'MAIN 1') return 'VRDFLIX 3'
+    if (savedServer === 'MAIN 5') return 'VRDFLIX 5'
+    return savedServer || 'VRDFLIX 1'
   })
 
   const numId =
@@ -76,14 +76,14 @@ export default function WatchTvPage() {
     Number(episode) || 1
 
   const tvServers = {
-  'PEACH':
-    `https://peachify.top/embed/tv/${id}/${currentSeason}/${currentEpisode}?dub=Hindi&sub=English&autoNext=30&accent=E50914`,
+  'VRDFLIX 1':
+    `https://player.vidmario.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?autoplay=true&primarycolor=E50914&iconcolor=ffffff&autonext=true`,
+
+  'VRDFLIX 3':
+    `https://embed.vidrift.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?brand=VRDFLIX%203&brandColor=E50914`,
 
   'FAST':
     `https://vidfast.pro/tv/${id}/${currentSeason}/${currentEpisode}?autoPlay=true&theme=E50914&nextButton=true&autoNext=true`,
-
-  'MAIN 1':
-    `https://player.videasy.net/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914&overlay=true&autoplayNextEpisode=true`,
 
   'MAIN 2':
     `https://vidsrc.wtf/1/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
@@ -94,8 +94,8 @@ export default function WatchTvPage() {
   'MAIN 4':
     `https://vidlink.pro/tv/${id}/${currentSeason}/${currentEpisode}?primaryColor=E50914&title=false&poster=false`,
 
-  'MAIN 5':
-    `https://vidrock.ru/tv/${id}/${currentSeason}/${currentEpisode}?autoplay=true&autonext=true&episodeselector=false&theme=E50914&download=false`,
+  'VRDFLIX 5':
+    `https://embedmaster.link/v2ayaano2q7odbq8rn/tv/${id}/${currentSeason}/${currentEpisode}`,
 
   'MAIN 6':
     `https://player.vidzee.wtf/embed/tv/${id}/${currentSeason}/${currentEpisode}`,
@@ -181,6 +181,11 @@ export default function WatchTvPage() {
       event: MessageEvent
     ) => {
       try {
+        if (
+          (selectedServer === 'VRDFLIX 1' && event.origin !== 'https://player.vidmario.net') ||
+          (selectedServer === 'VRDFLIX 3' && event.origin !== 'https://embed.vidrift.net')
+        ) return
+
         const msg =
           typeof event.data ===
           'string'
@@ -270,20 +275,27 @@ export default function WatchTvPage() {
            PLAYER_EVENT
         ───────────────────── */
 
+        const vidriftEvent =
+          msg?.type === 'vidrift:progress' || msg?.type === 'vidrift:ended'
+        const playerEventData = vidriftEvent ? msg : msg?.data
+        const evType = msg?.type === 'vidrift:progress'
+          ? 'timeupdate'
+          : msg?.type === 'vidrift:ended'
+            ? 'ended'
+            : playerEventData?.event
+
         if (
-          (msg?.type ===
-            'PLAYER_EVENT' ||
-            msg?.type ===
-              'progress') &&
-          msg.data
+          (msg?.type === 'PLAYER_EVENT' ||
+            msg?.type === 'progress' ||
+            vidriftEvent) &&
+          playerEventData
         ) {
           const {
-            event: evType,
             currentTime,
             duration,
             progress,
             timestamp
-          } = msg.data
+          } = playerEventData
 
           if (
             (evType ===
@@ -310,9 +322,7 @@ export default function WatchTvPage() {
                 show.backdrop,
 
               progress:
-                Math.round(
-                  progress || 0
-                ),
+                Math.round(progress ?? ((currentTime || 0) / duration) * 100),
 
               timestamp:
                 currentTime ||

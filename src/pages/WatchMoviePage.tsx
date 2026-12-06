@@ -67,42 +67,25 @@ export default function WatchMoviePage() {
     selectedServer,
     setSelectedServer
   ] = useState(() => {
-    return (
-      localStorage.getItem(
-        `server_movie_${id}`
-      ) || 'PEACH'
-    )
+    const savedServer = localStorage.getItem(`server_movie_${id}`)
+    if (savedServer === 'PEACH' || savedServer === 'VIDMARIO') return 'VRDFLIX 1'
+    if (savedServer === 'MAIN 1') return 'VRDFLIX 3'
+    if (savedServer === 'MAIN 5') return 'VRDFLIX 5'
+    return savedServer || 'VRDFLIX 1'
   })
 
   const numId =
     Number(id)
 
-  const savedProgress =
-    getProgress(
-      numId,
-      'movie'
-    )
-
-  const startSec =
-    savedProgress
-      ? Math.floor(
-          savedProgress.timestamp
-        )
-      : 0
-
   const movieServers = {
-  'PEACH':
-    `https://peachify.top/embed/movie/${id}?dub=Hindi&sub=English&accent=E50914`,
+  'VRDFLIX 1':
+    `https://player.vidmario.net/embed/movie/${id}?autoplay=true&primarycolor=E50914&iconcolor=ffffff`,
+
+  'VRDFLIX 3':
+    `https://embed.vidrift.net/embed/movie/${id}?brand=VRDFLIX%203&brandColor=E50914`,
 
   'FAST':
     `https://vidfast.pro/movie/${id}?autoPlay=true&theme=E50914`,
-
-  'MAIN 1':
-    `https://player.videasy.net/movie/${id}?color=E50914&overlay=true${
-      startSec > 0
-        ? `&progress=${startSec}`
-        : ''
-    }`,
 
   'MAIN 2':
     `https://vidsrc.wtf/1/movie/${id}?color=E50914`,
@@ -113,8 +96,8 @@ export default function WatchMoviePage() {
   'MAIN 4':
     `https://vidlink.pro/movie/${id}?primaryColor=E50914&title=false&poster=false`,
 
-  'MAIN 5':
-    `https://vidrock.ru/movie/${id}?autoplay=true&theme=E50914&download=false`,
+  'VRDFLIX 5':
+    `https://embedmaster.link/v2ayaano2q7odbq8rn/movie/${id}`,
 
   'MAIN 6':
     `https://player.vidzee.wtf/embed/movie/${id}`,
@@ -227,6 +210,11 @@ export default function WatchMoviePage() {
       event: MessageEvent
     ) => {
       try {
+        if (
+          (selectedServer === 'VRDFLIX 1' && event.origin !== 'https://player.vidmario.net') ||
+          (selectedServer === 'VRDFLIX 3' && event.origin !== 'https://embed.vidrift.net')
+        ) return
+
         const msg =
           typeof event.data ===
           'string'
@@ -302,20 +290,27 @@ export default function WatchMoviePage() {
            PLAYER_EVENT
         ───────────────────────── */
 
+        const vidriftEvent =
+          msg?.type === 'vidrift:progress' || msg?.type === 'vidrift:ended'
+        const playerEventData = vidriftEvent ? msg : msg?.data
+        const evType = msg?.type === 'vidrift:progress'
+          ? 'timeupdate'
+          : msg?.type === 'vidrift:ended'
+            ? 'ended'
+            : playerEventData?.event
+
         if (
-          (msg?.type ===
-            'PLAYER_EVENT' ||
-            msg?.type ===
-              'progress') &&
-          msg.data
+          (msg?.type === 'PLAYER_EVENT' ||
+            msg?.type === 'progress' ||
+            vidriftEvent) &&
+          playerEventData
         ) {
           const {
-            event: evType,
             currentTime,
             duration,
             progress,
             timestamp
-          } = msg.data
+          } = playerEventData
 
           if (
             (evType ===
@@ -342,9 +337,7 @@ export default function WatchMoviePage() {
                 movie.backdrop,
 
               progress:
-                Math.round(
-                  progress || 0
-                ),
+                Math.round(progress ?? ((currentTime || 0) / duration) * 100),
 
               timestamp:
                 currentTime ||

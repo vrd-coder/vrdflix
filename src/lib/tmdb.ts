@@ -673,6 +673,116 @@ export async function getLanguageCatalog(
   )
 }
 
+export interface RandomPickFilters {
+  mediaType: 'movie' | 'tv' | 'both'
+  genre: string
+  language: string
+  country: string
+  era: string
+  length: 'any' | 'feature'
+  exclude?: { id: number; type: 'movie' | 'tv' }
+}
+
+const RANDOM_PICK_GENRES: Record<string, Partial<Record<'movie' | 'tv', number>>> = {
+  action: { movie: 28, tv: 10759 },
+  adventure: { movie: 12, tv: 10759 },
+  animation: { movie: 16, tv: 16 },
+  comedy: { movie: 35, tv: 35 },
+  crime: { movie: 80, tv: 80 },
+  documentary: { movie: 99, tv: 99 },
+  drama: { movie: 18, tv: 18 },
+  family: { movie: 10751, tv: 10751 },
+  fantasy: { movie: 14, tv: 10765 },
+  history: { movie: 36, tv: 10768 },
+  horror: { movie: 27 },
+  music: { movie: 10402 },
+  mystery: { movie: 9648, tv: 9648 },
+  romance: { movie: 10749 },
+  scifi: { movie: 878, tv: 10765 },
+  thriller: { movie: 53 },
+  tvmovie: { movie: 10770 },
+  war: { movie: 10752, tv: 10768 },
+  western: { movie: 37, tv: 37 },
+}
+
+function randomPickDateParams(type: 'movie' | 'tv', era: string) {
+  if (!era) return ''
+  const dateField = type === 'movie' ? 'primary_release_date' : 'first_air_date'
+  if (/^\d{4}$/.test(era)) {
+    return type === 'movie'
+      ? `&primary_release_year=${era}`
+      : `&first_air_date_year=${era}`
+  }
+  const decade = era.match(/^(\d{4})s$/)
+  const startYear = Number(decade?.[1] || era)
+  if (!Number.isFinite(startYear)) return ''
+  return `&${dateField}.gte=${startYear}-01-01&${dateField}.lte=${startYear + 9}-12-31`
+}
+
+export async function getRandomPick(filters: RandomPickFilters): Promise<TmdbItem> {
+  let types: Array<'movie' | 'tv'> = filters.mediaType === 'both'
+    ? ['movie', 'tv']
+    : [filters.mediaType]
+
+  if (filters.length === 'feature') types = ['movie']
+
+  if (filters.genre && !RANDOM_PICK_GENRES[filters.genre]?.movie && !RANDOM_PICK_GENRES[filters.genre]?.tv) {
+    throw new Error('That genre is not available.')
+  }
+
+  if (filters.genre) {
+    types = types.filter(type => RANDOM_PICK_GENRES[filters.genre]?.[type] !== undefined)
+  }
+  if (!types.length) throw new Error('No titles match those filters. Try another genre or media type.')
+
+  const pickPage = async (type: 'movie' | 'tv') => {
+    const params = [
+      'sort_by=popularity.desc',
+      'vote_count.gte=10',
+      'include_adult=false',
+      filters.language ? `with_original_language=${encodeURIComponent(filters.language)}` : '',
+      filters.country ? `with_origin_country=${encodeURIComponent(filters.country)}` : '',
+      filters.genre ? `with_genres=${RANDOM_PICK_GENRES[filters.genre]?.[type]}` : '',
+      filters.length === 'feature' && type === 'movie' ? 'with_runtime.gte=40' : '',
+    ].filter(Boolean).join('&') + randomPickDateParams(type, filters.era)
+    const path = `/discover/${type}?${params}`
+    const firstPage = await tmdb(`${path}&page=1`)
+    const pageCount = Math.max(1, Math.min(Number(firstPage.total_pages) || 1, 500))
+    const page = Math.floor(Math.random() * pageCount) + 1
+    const data = page === 1 ? firstPage : await tmdb(`${path}&page=${page}`)
+    return (data.results || [])
+      .filter((result: any) => result.poster_path && !(filters.exclude?.type === type && result.id === filters.exclude.id))
+      .map((result: any) => mapItem(result, type)) as TmdbItem[]
+  }
+
+  const candidates = (await Promise.all(types.map(pickPage))).flat()
+  if (!candidates.length) throw new Error('No titles match those filters. Try changing a filter and pick again.')
+  return candidates[Math.floor(Math.random() * candidates.length)]
+}
+
+export interface TmdbConfigOption {
+  code: string
+  name: string
+}
+
+export async function getTmdbLanguages(): Promise<TmdbConfigOption[]> {
+  const result = await tmdb('/configuration/languages')
+  return (Array.isArray(result) ? result : [])
+    .map((entry: any) => ({ code: entry.iso_639_1 || '', name: entry.english_name || entry.name || '' }))
+    .filter((entry: TmdbConfigOption) => entry.code && entry.name)
+    .filter((entry: TmdbConfigOption, index: number, all: TmdbConfigOption[]) => all.findIndex(other => other.code === entry.code) === index)
+    .sort((a: TmdbConfigOption, b: TmdbConfigOption) => a.name.localeCompare(b.name, 'en'))
+}
+
+export async function getTmdbCountries(): Promise<TmdbConfigOption[]> {
+  const result = await tmdb('/configuration/countries')
+  return (Array.isArray(result) ? result : [])
+    .map((entry: any) => ({ code: entry.iso_3166_1 || '', name: entry.english_name || entry.native_name || '' }))
+    .filter((entry: TmdbConfigOption) => entry.code && entry.name)
+    .filter((entry: TmdbConfigOption, index: number, all: TmdbConfigOption[]) => all.findIndex(other => other.code === entry.code) === index)
+    .sort((a: TmdbConfigOption, b: TmdbConfigOption) => a.name.localeCompare(b.name, 'en'))
+}
+
 export async function getLatestReleases() {
   const today =
     new Date()

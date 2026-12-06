@@ -59,14 +59,14 @@ export default function PlayerSidebar({
   const servers = [
   ...(isAnime ? ['MEGAPLAY'] : []),
 
-  'PEACH',
+  'VRDFLIX 1',
   'FAST',
 
-  'MAIN 1',
+  'VRDFLIX 3',
   'MAIN 2',
   'MAIN 3',
   'MAIN 4',
-  'MAIN 5',
+  'VRDFLIX 5',
   'MAIN 6',
 
   'BACKUP',

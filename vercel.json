@@ -6,8 +6,18 @@
     },
 
     {
+      "source": "/live/:path*",
+      "destination": "/api/live-share"
+    },
+
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/live-share.js": {
+      "includeFiles": "dist/index.html"
+    }
+  }
 }

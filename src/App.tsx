@@ -15,6 +15,8 @@ import PricingPage from './pages/PricingPage'
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
 import TermsOfUsePage from './pages/TermsOfUsePage'
 import SettingsPage from './pages/SettingsPage'
+import SportsPage from './pages/SportsPage'
+import RandomPickPage from './pages/RandomPickPage'
 
 export default function App() {
   return (
@@ -32,6 +34,21 @@ export default function App() {
         <Route
           path="/tv-shows"
           element={<TvShowsPage />}
+        />
+
+        <Route
+          path="/sports"
+          element={<SportsPage />}
+        />
+
+        <Route
+          path="/random-pick"
+          element={<RandomPickPage />}
+        />
+
+        <Route
+          path="/live/*"
+          element={<SportsPage />}
         />
 
         <Route

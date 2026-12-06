@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useNavigate } from 'react-router-dom'
-import { X, Home, Film, Tv, Star, Bookmark, User, LogOut, ExternalLink, Languages, Settings } from 'lucide-react'
+import { X, Home, Film, Tv, Star, Bookmark, User, LogOut, ExternalLink, Languages, Settings, Trophy, Shuffle } from 'lucide-react'
 import { getUser, clearUser } from '../lib/storage'
 
 interface Props {
@@ -93,6 +93,18 @@ export default function MobileMenu({ onClose, onAuthClick }: Props) {
     },
 
     external: true
+  },
+
+  {
+    icon: <Trophy size={18} />,
+    label: 'Sports',
+    action: () => go('/sports')
+  },
+
+  {
+    icon: <Shuffle size={18} />,
+    label: 'Random Pick',
+    action: () => go('/random-pick')
   },
 
   {

@@ -10,6 +10,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
 
+      workbox: {
+        importScripts: ['/firebase-messaging-sw.js'],
+      },
+
       includeAssets: [
         'favicon.ico',
         'pwa-192.png',
