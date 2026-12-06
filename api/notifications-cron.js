@@ -170,7 +170,12 @@ async function sendSportsAlerts(accessToken, nowSeconds) {
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed.' })
   const secret = process.env.CRON_SECRET
-  if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'Unauthorized.' })
+  const secretAuthorized = Boolean(secret && req.headers.authorization === `Bearer ${secret}`)
+  const requestUrl = new URL(req.url || '/', `https://${req.headers.host || 'localhost'}`)
+  const sportsOnly = requestUrl.searchParams.get('sportsOnly') === 'true'
+  const sportsSecret = process.env.SPORTS_CRON_SECRET
+  const schedulerAuthorized = Boolean(sportsOnly && sportsSecret && req.headers.authorization === `Bearer ${sportsSecret}`)
+  if (!secretAuthorized && !schedulerAuthorized) return res.status(401).json({ error: 'Unauthorized.' })
   try {
     const accessToken = await googleAccessToken()
     const now = new Date()
@@ -178,7 +183,7 @@ export default async function handler(req, res) {
     const dateKey = `${parts.year}-${parts.month}-${parts.day}`
     const minuteToday = Number(parts.hour) * 60 + Number(parts.minute)
     let releasesSent = 0
-    if (minuteToday >= 9 * 60) {
+    if (!sportsOnly && minuteToday >= 9 * 60) {
       const releaseJobId = `releases_${dateKey}`
       if (!(await alreadySent(accessToken, releaseJobId))) {
         releasesSent = await sendReleaseAlerts(accessToken, dateKey)

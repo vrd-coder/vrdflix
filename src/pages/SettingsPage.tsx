@@ -7,6 +7,7 @@ import Navbar from '../components/Navbar'
 import AuthModal from '../components/AuthModal'
 import { auth, db } from '../lib/firebase'
 import { getSettings, saveSettings, type AppSettings } from '../lib/storage'
+import '../notification-settings.css'
 
 type NotificationPrefs = { releasesEnabled: boolean; sportsEnabled: boolean }
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined
@@ -31,6 +32,22 @@ export default function SettingsPage() {
   }, [settings])
 
   useEffect(() => onAuthStateChanged(auth, setUser), [])
+
+  useEffect(() => {
+    if (!deviceId || !('serviceWorker' in navigator)) return
+    let detach: (() => void) | undefined
+    let active = true
+    Promise.all([import('firebase/messaging'), navigator.serviceWorker.ready]).then(async ([messaging, registration]) => {
+      if (!active) return
+      if (!(await messaging.isSupported())) return
+      detach = messaging.onMessage(messaging.getMessaging(), payload => {
+        const title = payload.notification?.title || 'VRDFLIX notification'
+        const options = { body: payload.notification?.body || '', icon: '/pwa-192.png', data: payload.fcmOptions }
+        void registration.showNotification(title, options)
+      })
+    }).catch(() => {})
+    return () => { active = false; detach?.() }
+  }, [deviceId])
 
   useEffect(() => {
     let active = true
@@ -130,6 +147,25 @@ export default function SettingsPage() {
     } finally { setPushBusy(false) }
   }
 
+  const sendTestNotification = async () => {
+    if (!user || !deviceId) return
+    setPushBusy(true)
+    setPushMessage('Sending a test notification to this device…')
+    try {
+      const idToken = await user.getIdToken()
+      const response = await fetch('/api/test-notification', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${idToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ deviceId }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'Could not send a test notification.')
+      setPushMessage('Test sent. Check this phone’s notification tray; keep this page open if the browser is in the foreground.')
+    } catch (cause) {
+      setPushMessage(cause instanceof Error ? cause.message : 'Could not send a test notification.')
+    } finally { setPushBusy(false) }
+  }
+
   return (
     <div className="settings-page">
       <Navbar />
@@ -161,10 +197,11 @@ export default function SettingsPage() {
             {deviceId && <div className="notification-preferences">
               <label><input type="checkbox" checked={notificationPrefs.releasesEnabled} onChange={() => updatePushPreference('releasesEnabled')} /> Movie and series releases</label>
               <label><input type="checkbox" checked={notificationPrefs.sportsEnabled} onChange={() => updatePushPreference('sportsEnabled')} /> Sports events (10 minutes before)</label>
+              <button type="button" className="notification-test-button" onClick={sendTestNotification} disabled={pushBusy}>Send test notification</button>
             </div>}
             {!user && <p className="notification-hint">Sign in to save notification settings to your account.</p>}
             {pushMessage && <p className="notification-hint" role="status">{pushMessage}</p>}
-            <div className="settings-note"><strong>Note:</strong> Allow notifications when your browser asks. Sports alerts need the app to be deployed with a minute-by-minute scheduled sender.</div>
+            <div className="settings-note"><strong>Note:</strong> Allow notifications when your browser asks. Sports reminders need an external scheduler because Vercel Hobby cannot run this job every minute.</div>
           </div>
           <div className="settings-option">
             <div className="settings-option-icon">
