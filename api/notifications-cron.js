@@ -43,7 +43,7 @@ async function queryDevices(accessToken, preference) {
       select: { fields: [{ fieldPath: 'token' }, { fieldPath: 'releasesEnabled' }, { fieldPath: 'sportsEnabled' }] },
     } }),
   })
-  if (!response.ok) throw new Error(`Could not read notification registrations (${response.status}).`)
+  if (!response.ok) { const details = await response.text(); throw new Error(`Could not read notification registrations (${response.status}): ${details.slice(0, 500)}`) }
   const rows = await response.json()
   return rows.flatMap(row => {
     const fields = row.document?.fields
