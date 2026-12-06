@@ -12,6 +12,16 @@ import '../notification-settings.css'
 type NotificationPrefs = { releasesEnabled: boolean; sportsEnabled: boolean }
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined
 
+function withTimeout<T>(promise: Promise<T>, message: string, ms = 20_000) {
+  return new Promise<T>((resolve, reject) => {
+    const timeout = window.setTimeout(() => reject(new Error(message)), ms)
+    promise.then(
+      value => { window.clearTimeout(timeout); resolve(value) },
+      error => { window.clearTimeout(timeout); reject(error) },
+    )
+  })
+}
+
 async function deviceIdFor(token: string) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
   return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
@@ -92,24 +102,31 @@ export default function SettingsPage() {
       return
     }
     setPushBusy(true)
-    setPushMessage('')
+    setPushMessage('Requesting notification permission…')
     try {
       const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission
       if (permission !== 'granted') throw new Error(permission === 'denied' ? 'Notifications are blocked in this browser. Allow them in site settings first.' : 'Notification permission was not granted.')
-      const [{ getMessaging, getToken, isSupported }, registration] = await Promise.all([
-        import('firebase/messaging'),
-        navigator.serviceWorker.ready,
-      ])
+      setPushMessage('Starting the notification service…')
+      const registration = await withTimeout(
+        navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready),
+        'The notification service did not start. Reload VRDFLIX and try again.',
+      )
+      const { getMessaging, getToken, isSupported } = await import('firebase/messaging')
       if (!(await isSupported())) throw new Error('Push notifications are not supported in this browser.')
-      const token = await getToken(getMessaging(), { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration })
+      setPushMessage('Registering this device with Firebase…')
+      const token = await withTimeout(
+        getToken(getMessaging(), { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration }),
+        'Firebase did not finish registering this device. Check the connection and try again.',
+      )
       if (!token) throw new Error('Could not register this device for notifications.')
       const id = await deviceIdFor(token)
       const next = { releasesEnabled: true, sportsEnabled: true }
-      await setDoc(doc(db, 'users', user.uid, 'notificationDevices', id), {
+      setPushMessage('Saving this device…')
+      await withTimeout(setDoc(doc(db, 'users', user.uid, 'notificationDevices', id), {
         token,
         ...next,
         updatedAt: new Date().toISOString(),
-      }, { merge: true })
+      }, { merge: true }), 'Could not save this device. Check Firestore access and try again.')
       localStorage.setItem(`vrdflix_push_device_${user.uid}`, id)
       setDeviceId(id)
       setNotificationPrefs(next)
