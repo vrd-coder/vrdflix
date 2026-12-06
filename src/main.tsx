@@ -4,6 +4,26 @@ import App from './App'
 import './styles.css'
 /// <reference types="vite-plugin-pwa/client" />
 
+// A cached page can outlive the deployment that produced its hashed chunks.
+// Refresh the service worker and page once so Vite can load the current files.
+const preloadRecoveryKey = 'vrdflix:preload-recovery'
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault()
+  const now = Date.now()
+  const previousAttempt = Number(sessionStorage.getItem(preloadRecoveryKey) || 0)
+  if (previousAttempt && now - previousAttempt < 60_000) return
+
+  sessionStorage.setItem(preloadRecoveryKey, String(now))
+  const refreshPage = async () => {
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations()
+      await Promise.all(registrations.map(registration => registration.update().catch(() => undefined)))
+    }
+    window.location.reload()
+  }
+  void refreshPage().catch(() => window.location.reload())
+})
+
 if (import.meta.env.PROD) {
   import('virtual:pwa-register')
 } else if ('serviceWorker' in navigator) {
