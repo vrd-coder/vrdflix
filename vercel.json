@@ -1,15 +1,19 @@
 {
+  "crons": [
+    {
+      "path": "/api/notifications-cron",
+      "schedule": "0 6 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },
-
     {
       "source": "/live/:path*",
       "destination": "/api/live-share"
     },
-
     {
       "source": "/(.*)",
       "destination": "/index.html"
