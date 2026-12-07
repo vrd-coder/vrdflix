@@ -20,6 +20,7 @@ import {
 import {
   getLatestReleases
 } from '../lib/tmdb'
+import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
 
 
 interface Catalog {
@@ -28,13 +29,12 @@ interface Catalog {
   drama: TmdbItem[]; horror: TmdbItem[]; scifi: TmdbItem[]; topTv: TmdbItem[]; topRatedTv: TmdbItem[]
 }
 
-interface InfoTarget { id: number; type: 'movie' | 'tv' }
 interface ExploreTarget { title: string; genreId: number; type: 'movie' | 'tv' }
 
 export default function HomePage() {
   const [data, setData] = useState<Catalog | null>(null)
   const [error, setError] = useState('')
-  const [info, setInfo] = useState<InfoTarget | null>(null)
+  const { info, openInfo, closeInfo } = useInfoModalRoute()
   const [explore, setExplore] = useState<ExploreTarget | null>(null)
   const [showAuth, setShowAuth] = useState(false)
   const [authVersion, setAuthVersion] = useState(0)
@@ -85,7 +85,6 @@ releases.forEach(item => {
 }, [])
   useEffect(() => { setWatchlist(getWatchlist()) }, [historyVersion, info])
 
-  const openInfo = useCallback((item: TmdbItem) => setInfo({ id: item.id, type: item.mediaType }), [])
   const openExplore = useCallback((title: string, genreId: number, type: 'movie' | 'tv') =>
     setExplore({ title, genreId, type }), [])
 
@@ -154,7 +153,7 @@ releases.forEach(item => {
 
       {info && (
         <InfoModal id={info.id} type={info.type}
-          onClose={() => { setInfo(null); setHistoryVersion(v => v + 1) }} />
+          onClose={() => { closeInfo(); setHistoryVersion(v => v + 1) }} />
       )}
       {explore && (
         <ExploreModal title={explore.title} genreId={explore.genreId} type={explore.type}
