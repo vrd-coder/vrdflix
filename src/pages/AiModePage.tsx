@@ -193,9 +193,10 @@ export default function AiModePage() {
         } catch (error) {
           const message = error instanceof Error ? error.message : ''
           if (/not configured/i.test(message)) {
+            result = await findRecommendations(prompt)
             result = {
-              items: [],
-              text: 'AI chat isn’t connected yet, so I can’t have a full conversation right now. To turn it on, add your Gemini API key as GEMINI_API_KEY in Vercel → Project Settings → Environment Variables, then redeploy. Please keep the key private and don’t paste it into chat.',
+              ...result,
+              text: `${result.text}\n\nThe full cinephile chat is not connected yet. Add GEMINI_API_KEY in Vercel → Project Settings → Environment Variables and redeploy to enable it. Keep the key private; don’t paste it into chat.`,
             }
           } else {
           result = await findRecommendations(prompt)
