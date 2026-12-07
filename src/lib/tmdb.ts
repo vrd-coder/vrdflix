@@ -82,6 +82,8 @@ export interface TmdbItem {
   director?: string
   trailerKey?: string
   similar?: TmdbItem[]
+  universe?: TmdbItem[]
+  recommended?: TmdbItem[]
   castPeople?: {
     id: number
     name: string
@@ -489,9 +491,56 @@ async function loadHomeCatalog(): Promise<HomeCatalog> {
 }
 
 export async function getFullDetails(id: number, type: 'movie' | 'tv'): Promise<TmdbItem & { seasons?: any[] }> {
-  const append = 'credits,videos,similar,images'
+  const append = 'credits,videos,similar,recommendations,images'
   const r = await tmdb(`/${type}/${id}?append_to_response=${append}&include_image_language=en,null`)
   const item = mapItem({ ...r, media_type: type }, type)
+  const collection = type === 'movie' && r.belongs_to_collection?.id
+    ? await tmdb(`/collection/${r.belongs_to_collection.id}`)
+    : null
+
+  const universe = (collection?.parts || [])
+    .filter((part: any) => part.id !== id && part.poster_path)
+    .sort((a: any, b: any) => (a.release_date || '').localeCompare(b.release_date || ''))
+    .map((part: any) => mapItem(part, 'movie'))
+
+  const recommendationCandidates = [
+    ...(r.recommendations?.results || []),
+    ...(r.similar?.results || []),
+  ]
+  const seen = new Set<number>([id, ...universe.map((part: TmdbItem) => part.id)])
+  const candidates = recommendationCandidates
+    .filter((candidate: any) => {
+      if (!candidate.poster_path || seen.has(candidate.id)) return false
+      seen.add(candidate.id)
+      return true
+    })
+    .filter((candidate: any) => {
+      if (!candidate.media_type && type === 'tv' && candidate.title) return false
+      return true
+    })
+    .map((candidate: any) => mapItem(candidate, type))
+    .filter((candidate: TmdbItem) => candidate.mediaType === type)
+
+  const genreIds = new Set((r.genres || []).map((genre: any) => genre.name.toLowerCase()))
+  const rankedRecommendations = candidates
+    .map((candidate: TmdbItem, index: number) => {
+      const sharedGenres = (candidate.genres || []).filter(genre => genreIds.has(genre.toLowerCase())).length
+      const sameLanguage = candidate.originalLanguage && candidate.originalLanguage === item.originalLanguage ? 1 : 0
+      const yearDistance = item.year && candidate.year ? Math.abs(item.year - candidate.year) : 30
+      const score = sharedGenres * 10 + sameLanguage * 3 - Math.min(yearDistance, 30) * 0.08 + Number(candidate.meta.replace(/[^\d.]/g, '') || 0) * 0.05
+      return { candidate, index, score, sharedGenres }
+    })
+    .sort((a: any, b: any) => b.score - a.score || a.index - b.index)
+  const hasGenreMatches = rankedRecommendations.some((entry: any) => entry.sharedGenres > 0)
+  const recommended = (hasGenreMatches
+    ? rankedRecommendations.filter((entry: any) => entry.sharedGenres > 0)
+    : rankedRecommendations
+  ).slice(0, 12).map((entry: any) => entry.candidate)
+
+  item.universe = universe.slice(0, 12)
+  item.recommended = recommended
+  item.similar = [...item.universe, ...item.recommended]
+
   if (type === 'tv') {
     return {
       ...item,
