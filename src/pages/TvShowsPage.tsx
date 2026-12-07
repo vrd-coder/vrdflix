@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 
 import Navbar from '../components/Navbar'
 import Row from '../components/Row'
@@ -8,6 +8,7 @@ import InfoModal from '../components/InfoModal'
 import { getHomeCatalog } from '../lib/tmdb'
 
 import type { TmdbItem } from '../lib/tmdb'
+import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
 
 interface Catalog {
   popularTv: TmdbItem[]
@@ -16,17 +17,11 @@ interface Catalog {
   anime: TmdbItem[]
 }
 
-interface InfoTarget {
-  id: number
-  type: 'movie' | 'tv'
-}
-
 export default function TvShowsPage() {
   const [data, setData] =
     useState<Catalog | null>(null)
 
-  const [info, setInfo] =
-    useState<InfoTarget | null>(null)
+  const { info, openInfo, closeInfo } = useInfoModalRoute()
 
   const [activeGenre, setActiveGenre] =
     useState('All')
@@ -34,15 +29,6 @@ export default function TvShowsPage() {
   useEffect(() => {
     getHomeCatalog().then(setData)
   }, [])
-
-  const openInfo = useCallback(
-    (item: TmdbItem) =>
-      setInfo({
-        id: item.id,
-        type: item.mediaType
-      }),
-    []
-  )
 
   if (!data) {
     return (
@@ -181,7 +167,7 @@ export default function TvShowsPage() {
         <InfoModal
           id={info.id}
           type={info.type}
-          onClose={() => setInfo(null)}
+          onClose={closeInfo}
         />
       )}
     </div>
