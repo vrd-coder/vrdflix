@@ -5299,6 +5299,24 @@ body {
   white-space: pre-wrap;
 }
 
+.ai-pick-explanations {
+  margin: -4px 0 14px;
+  padding-left: 19px;
+  display: grid;
+  gap: 7px;
+  color: #d6d6da;
+  line-height: 1.65;
+}
+
+.ai-pick-explanations li::marker {
+  color: #e50914;
+}
+
+.ai-pick-explanations strong {
+  color: #ff4d58;
+  font-weight: 600;
+}
+
 .ai-message-mark {
   width: 28px;
   height: 28px;
