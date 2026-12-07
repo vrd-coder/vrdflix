@@ -199,7 +199,21 @@
   box-shadow: 0 22px 70px rgba(0,0,0,0.35);
 }
 
-.live-tv-player-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.live-tv-player-wrap video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; object-fit: contain; }
+.live-tv-player-wrap:fullscreen { width: 100vw; height: 100vh; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; }
+.live-tv-player-message { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 0.8rem; padding: 1.5rem; color: #fff; background: rgba(0,0,0,0.68); text-align: center; }
+.live-tv-player-error { color: #ffd1d4; }
+.live-tv-player-error button { padding: 0.55rem 0.9rem; border: 0; border-radius: 7px; color: white; background: var(--red); font: inherit; font-weight: 750; cursor: pointer; }
+.live-tv-controls { position: absolute; z-index: 2; right: 1rem; bottom: 1rem; left: 1rem; display: flex; align-items: center; gap: clamp(0.5rem, 1.3vw, 1rem); min-height: 54px; padding: 0.45rem 0.9rem; border: 1px solid rgba(255,255,255,0.13); border-radius: 16px; color: white; background: rgba(12,12,14,0.84); backdrop-filter: blur(14px); }
+.live-tv-controls button { display: grid; flex: 0 0 auto; place-items: center; width: 30px; height: 32px; padding: 0; border: 0; border-radius: 7px; color: white; background: transparent; cursor: pointer; }
+.live-tv-controls button:hover { background: rgba(255,255,255,0.12); }
+.live-tv-controls input[type="range"] { height: 4px; accent-color: #f0004c; cursor: pointer; }
+.live-tv-volume { width: clamp(50px, 8vw, 95px); }
+.live-tv-seek { flex: 1; min-width: 35px; }
+.live-tv-controls .live-tv-go-live { display: flex; width: auto; height: 34px; padding: 0 0.8rem; border-radius: 999px; color: white; background: #e9004b; font-size: 0.68rem; font-weight: 850; white-space: nowrap; }
+.live-tv-controls .live-tv-go-live:not(.is-live) { opacity: 0.6; }
+.live-tv-controls select { max-width: 85px; border: 0; outline: 0; color: white; background: transparent; font: inherit; font-size: 0.72rem; font-weight: 800; cursor: pointer; }
+.live-tv-controls select option { color: white; background: #17171b; }
 .live-tv-player-actions { justify-content: space-between; gap: 1rem; margin-top: 0.8rem; color: var(--fg3); font-size: 0.8rem; }
 .live-tv-player-actions span { gap: 0.4rem; }
 .live-tv-player-actions button { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; color: var(--fg2); background: transparent; font: inherit; cursor: pointer; }
@@ -239,4 +253,9 @@
   .live-tv-categories button { flex: 0 0 auto; }
   .live-tv-player-wrap { border-radius: 10px; }
   .live-tv-player-actions { align-items: flex-start; flex-direction: column; }
+  .live-tv-controls { right: 0.5rem; bottom: 0.5rem; left: 0.5rem; gap: 0.35rem; min-height: 44px; padding: 0.3rem 0.45rem; border-radius: 11px; }
+  .live-tv-controls button { width: 27px; height: 29px; }
+  .live-tv-volume { width: clamp(35px, 9vw, 65px); }
+  .live-tv-controls .live-tv-go-live { height: 30px; padding: 0 0.52rem; font-size: 0.58rem; }
+  .live-tv-controls select { max-width: 55px; font-size: 0.63rem; }
 }
