@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   Check,
   ChevronDown,
+  Download,
   ListVideo,
   Play,
   Plus,
@@ -380,6 +381,16 @@ const handleToggleList =
                       <ListVideo size={16} /> Episodes
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => {}}
+                    className="info-pill-btn"
+                    aria-label="Download"
+                    title="No download link is configured"
+                  >
+                    <Download size={16} /> Download
+                  </button>
 
                   {(item.universe?.length > 0 || item.recommended?.length > 0) && (
                     <button
