@@ -1,4 +1,4 @@
-const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.7-flash:generateContent'
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' })
@@ -35,9 +35,19 @@ export default async function handler(req, res) {
 
     const payload = await response.json().catch(() => ({}))
     if (!response.ok) {
-      return res.status(response.status === 429 ? 429 : 502).json({
-        error: response.status === 429 ? 'Gemini free-tier limit reached for now.' : 'Gemini could not answer right now.',
-      })
+      const status = response.status
+      const providerCode = typeof payload.error?.status === 'string' ? payload.error.status : ''
+      console.error('Gemini request failed', { status, providerCode })
+      const error = status === 429
+        ? 'Gemini free-tier limit reached for now.'
+        : status === 400
+          ? 'Gemini rejected the request format. Try again in a moment.'
+          : status === 401 || status === 403
+            ? 'Gemini rejected the API key or its project access. Check that GEMINI_API_KEY is set for Production in Vercel and redeploy.'
+            : status === 404
+              ? 'Gemini could not find the selected model. The model setting has been updated; redeploy and try again.'
+              : `Gemini returned an error (HTTP ${status}${providerCode ? `, ${providerCode}` : ''}). Try again in a moment.`
+      return res.status(status === 429 ? 429 : 502).json({ error })
     }
 
     const content = payload.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('')
@@ -46,7 +56,8 @@ export default async function handler(req, res) {
     }
 
     return res.status(200).json({ reply: content })
-  } catch {
-    return res.status(502).json({ error: 'Gemini could not be reached.' })
+  } catch (error) {
+    console.error('Gemini request could not be completed', error instanceof Error ? error.name : 'UnknownError')
+    return res.status(502).json({ error: 'Could not reach Gemini. Check the connection and try again.' })
   }
 }
