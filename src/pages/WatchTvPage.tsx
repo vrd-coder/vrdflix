@@ -60,11 +60,11 @@ export default function WatchTvPage() {
     setSelectedServer
   ] = useState(() => {
     const savedServer = localStorage.getItem(`server_tv_${id}`)
-    if (savedServer === 'PEACH' || savedServer === 'VIDMARIO') return 'VRDFLIX 1'
+    if (savedServer === 'PEACH' || savedServer === 'VIDMARIO' || savedServer === 'VRDFLIX 1') return 'VRDFLIX 2'
+    if (savedServer === 'VRDFLIX 2' || savedServer === 'FAST') return 'VRDFLIX'
     if (savedServer === 'MAIN 1') return 'VRDFLIX 3'
     if (savedServer === 'MAIN 5') return 'VRDFLIX 5'
-    if (savedServer === 'FAST') return 'VRDFLIX 2'
-    return savedServer || 'VRDFLIX 1'
+    return savedServer || 'VRDFLIX'
   })
 
   const numId =
@@ -77,14 +77,14 @@ export default function WatchTvPage() {
     Number(episode) || 1
 
   const tvServers = {
-  'VRDFLIX 1':
-    `https://player.vidmario.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?autoplay=true&primarycolor=E50914&iconcolor=ffffff&autonext=true`,
+  'VRDFLIX':
+    `https://www.vidstuck.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}?branding=VRDFLIX&color=E50914`,
 
   'VRDFLIX 3':
     `https://embed.vidrift.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?brand=VRDFLIX%203&brandColor=E50914`,
 
   'VRDFLIX 2':
-    `https://www.vidstuck.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}?branding=VRDFLIX%202&color=E50914`,
+    `https://player.vidmario.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?autoplay=true&primarycolor=E50914&iconcolor=ffffff&autonext=true`,
 
   'MAIN 2':
     `https://vidsrc.wtf/1/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
@@ -183,7 +183,7 @@ export default function WatchTvPage() {
     ) => {
       try {
         if (
-          (selectedServer === 'VRDFLIX 1' && event.origin !== 'https://player.vidmario.net') ||
+          (selectedServer === 'VRDFLIX 2' && event.origin !== 'https://player.vidmario.net') ||
           (selectedServer === 'VRDFLIX 3' && event.origin !== 'https://embed.vidrift.net')
         ) return
 
