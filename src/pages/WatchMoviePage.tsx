@@ -68,25 +68,25 @@ export default function WatchMoviePage() {
     setSelectedServer
   ] = useState(() => {
     const savedServer = localStorage.getItem(`server_movie_${id}`)
-    if (savedServer === 'PEACH' || savedServer === 'VIDMARIO') return 'VRDFLIX 1'
+    if (savedServer === 'PEACH' || savedServer === 'VIDMARIO' || savedServer === 'VRDFLIX 1') return 'VRDFLIX 2'
+    if (savedServer === 'VRDFLIX 2' || savedServer === 'FAST') return 'VRDFLIX'
     if (savedServer === 'MAIN 1') return 'VRDFLIX 3'
     if (savedServer === 'MAIN 5') return 'VRDFLIX 5'
-    if (savedServer === 'FAST') return 'VRDFLIX 2'
-    return savedServer || 'VRDFLIX 1'
+    return savedServer || 'VRDFLIX'
   })
 
   const numId =
     Number(id)
 
   const movieServers = {
-  'VRDFLIX 1':
-    `https://player.vidmario.net/embed/movie/${id}?autoplay=true&primarycolor=E50914&iconcolor=ffffff`,
+  'VRDFLIX':
+    `https://www.vidstuck.cc/embed/movie/${id}?branding=VRDFLIX&color=E50914`,
 
   'VRDFLIX 3':
     `https://embed.vidrift.net/embed/movie/${id}?brand=VRDFLIX%203&brandColor=E50914`,
 
   'VRDFLIX 2':
-    `https://www.vidstuck.cc/embed/movie/${id}?branding=VRDFLIX%202&color=E50914`,
+    `https://player.vidmario.net/embed/movie/${id}?autoplay=true&primarycolor=E50914&iconcolor=ffffff`,
 
   'MAIN 2':
     `https://vidsrc.wtf/1/movie/${id}?color=E50914`,
@@ -212,7 +212,7 @@ export default function WatchMoviePage() {
     ) => {
       try {
         if (
-          (selectedServer === 'VRDFLIX 1' && event.origin !== 'https://player.vidmario.net') ||
+          (selectedServer === 'VRDFLIX 2' && event.origin !== 'https://player.vidmario.net') ||
           (selectedServer === 'VRDFLIX 3' && event.origin !== 'https://embed.vidrift.net')
         ) return
 
