@@ -37,14 +37,25 @@ function makeId() {
   return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
+function isGreeting(prompt: string) {
+  return /^(hi|hello|hey|heya|hiya|yo|good morning|good afternoon|good evening)(?: there)?[!. ,]*$/i.test(prompt.trim())
+}
+
+function isNameQuestion(prompt: string) {
+  return /\b(?:what(?:'s| is) your name|who are you)\b/i.test(prompt.trim())
+}
+
 async function findRecommendations(prompt: string) {
   const lower = prompt.toLowerCase()
   const safePicks = (items: TmdbItem[]) => items.filter(item => item.rating !== 'R')
-  if (/^(hi|hello|hey|heya|hiya|yo|good morning|good afternoon|good evening)(?: there)?[!. ,]*$/i.test(prompt.trim())) {
+  if (isGreeting(prompt)) {
     return {
       items: [],
       text: "Hey there! I'm your VRDFLIX cinema guide.\n\nWhether you're looking for a personalized recommendation, want to know what a movie or series is about, or need help deciding what to watch tonight, I'm here to help.\n\nWhat kind of vibe or genre are you in the mood for right now?",
     }
+  }
+  if (isNameQuestion(prompt)) {
+    return { items: [], text: "I'm VRDFLIX, your cinema guide." }
   }
   const similarMatch = prompt.match(/(?:similar to|like|because i liked)\s+(.+?)(?:[?.!,]|$)/i)
   const titleToMatch = similarMatch?.[1]?.trim()
@@ -65,7 +76,7 @@ async function findRecommendations(prompt: string) {
     return {
       items: items.slice(0, 4),
       text: items.length
-        ? `Here are a few ${genre.name} ${wantsSeries ? 'series' : 'movies'} across different styles to match that mood. Pick one of the posters below to open its details. What kind of ${genre.name} do you like most?`
+        ? `Here are four ${genre.name} ${wantsSeries ? 'series' : 'movies'} worth starting with. Pick a poster to explore one.`
         : 'I could not load that catalog right now. Try again in a moment.',
       notes: items.slice(0, 4).map(item => item.overview || `A popular ${genre.name} ${wantsSeries ? 'series' : 'movie'} to add to your watchlist.`),
     }
@@ -76,20 +87,20 @@ async function findRecommendations(prompt: string) {
     return { items: directMatches.slice(0, 4), text: 'I found these catalog matches. Open any title for details and watch options.' }
   }
 
-  if (/recommend|pick|surprise|anything|movie|film|series|show/i.test(lower)) {
+  if (/recommend|suggest|pick|surprise|anything|movie|film|series|show/i.test(lower)) {
     const catalog = await getHomeCatalog()
     return { items: safePicks(catalog.trending).slice(0, 4), text: 'Here are a few trending picks to get you started. Tell me a genre, mood, or title you liked to narrow them down.' }
   }
 
   return {
     items: [],
-    text: 'I can help find movies and series by genre or mood, or suggest titles similar to something you liked. Try “horror movies”, “funny series”, or “something similar to Wednesday”.',
+    text: 'I can recommend movies and series by genre or mood, or find titles similar to something you liked. Name a genre, a title, or just say “surprise me”.',
   }
 }
 
 async function askFreeModel(prompt: string, history: AiMessage[]) {
   const messages = [
-    ...history.filter(message => message.role === 'user' || message.role === 'assistant').slice(-8).map(message => ({ role: message.role, content: message.text })),
+    ...history.filter(message => message.role === 'user' || message.role === 'assistant').slice(-6).map(message => ({ role: message.role, content: message.text })),
     { role: 'user', content: prompt },
   ]
   const response = await fetch('/api/ai-chat', {
@@ -185,8 +196,10 @@ export default function AiModePage() {
 
     try {
       let result
-      if (/^(hi|hello|hey|heya|hiya|yo|good morning|good afternoon|good evening)(?: there)?[!. ,]*$/i.test(prompt.trim())) {
+      if (isGreeting(prompt)) {
         result = await findRecommendations(prompt)
+      } else if (isNameQuestion(prompt)) {
+        result = { items: [], text: "I'm VRDFLIX, your cinema guide." }
       } else {
         try {
           result = await askFreeModel(prompt, activeChat?.messages || [])
