@@ -185,8 +185,8 @@ export default function InfoModal({ id, type, onClose }: Props) {
 
   const handleDownload = () => {
     const url = type === 'movie'
-      ? `https://nxsha.space/embed/movie/${id}`
-      : `https://nxsha.space/embed/tv/${id}/${selectedSeason}/1?episodeSelector=true`
+      ? `https://nxsha.space/dl/movie/${id}`
+      : `https://nxsha.space/dl/tv/${id}/${selectedSeason}/1`
     window.open(url, '_blank', 'noopener,noreferrer')
   }
 
