@@ -26,6 +26,34 @@ interface Props { id: number; type: 'movie' | 'tv'; onClose: () => void }
 const cleanMeta = (meta?: string) =>
   meta?.replace('★ ', '').replace('â˜… ', '').replace('Ã¢Ëœâ€¦ ', '') || ''
 
+function ReleaseCountdown({ title, releaseDate }: { title: string; releaseDate?: string }) {
+  const normalizedTitle = title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  const excluded = normalizedTitle.includes('doomsday') || /\bdune\b.*\b(3|three)\b/.test(normalizedTitle)
+  const releaseAt = releaseDate ? Date.parse(`${releaseDate}T00:00:00+05:30`) : NaN
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!Number.isFinite(releaseAt) || releaseAt <= Date.now() || excluded) return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [excluded, releaseAt])
+
+  if (excluded || !Number.isFinite(releaseAt) || releaseAt <= now) return null
+  const remaining = releaseAt - now
+  const days = Math.floor(remaining / 86_400_000)
+  const hours = Math.floor((remaining % 86_400_000) / 3_600_000)
+  const minutes = Math.floor((remaining % 3_600_000) / 60_000)
+  const seconds = Math.floor((remaining % 60_000) / 1000)
+
+  return (
+    <div className="release-countdown" aria-live="off">
+      <span className="release-countdown-label">Releases in</span>
+      <strong>{days}d {hours}h {minutes}m {seconds}s</strong>
+      <span className="release-countdown-zone">IST</span>
+    </div>
+  )
+}
+
 export default function InfoModal({ id, type, onClose }: Props) {
   const [item, setItem] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -370,6 +398,8 @@ const handleToggleList =
                   {item.genres?.slice(0, 3).map((g: string) => <span key={g}>{g}</span>)}
                   {type === 'tv' && item.seasons?.length > 1 && <span>{item.seasons.length} Season{item.seasons.length !== 1 ? 's' : ''}</span>}
                 </div>
+
+                {type === 'movie' && <ReleaseCountdown title={item.title} releaseDate={item.releaseDate} />}
 
                 <p className="info-overview">{item.overview}</p>
 
