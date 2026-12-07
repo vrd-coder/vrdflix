@@ -2187,6 +2187,7 @@ body {
 .sports-player {
   overflow: hidden;
   margin-top: 2rem;
+  scroll-margin-top: 5rem;
   border: 1px solid var(--border);
   border-radius: 0.9rem;
   background: #121219;
