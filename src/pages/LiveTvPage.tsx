@@ -74,6 +74,7 @@ function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
   const [live, setLive] = useState(false)
   const [qualities, setQualities] = useState<Quality[]>([])
   const [quality, setQuality] = useState('auto')
+  const [providerFallback, setProviderFallback] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
@@ -82,7 +83,7 @@ function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
     let cancelled = false
     let hls: any = null
     let shaka: any = null
-    setLoading(true); setError(''); setQualities([]); setQuality('auto')
+    setLoading(true); setError(''); setQualities([]); setQuality('auto'); setProviderFallback(false)
 
     const start = async () => {
       const endpoint = channel.catalog === 'v2' ? `v2/channels/${encodeURIComponent(channel.id)}` : `channels/${encodeURIComponent(channel.id)}`
@@ -93,7 +94,7 @@ function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
 
       if (channel.catalog === 'v1') {
         const source = Array.isArray(details.sources) ? details.sources.find((item: unknown) => typeof item === 'string' && item) : null
-        if (!source) throw new Error(details.message || 'This channel has no playable source right now.')
+        if (!source) { setProviderFallback(true); setLoading(false); return }
         await loadPlayerScript('https://cdn.jsdelivr.net/npm/shaka-player@5.3.3/dist/shaka-player.compiled.min.js')
         if (cancelled) return
         const api = (window as any).shaka
@@ -114,7 +115,7 @@ function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
         if (!cancelled) setQualities(Array.from(unique.values()))
       } else {
         const source = Array.isArray(details.servers) ? details.servers.find((item: any) => typeof item.playable === 'string' && item.playable)?.playable : null
-        if (!source) throw new Error('This channel has no playable source right now.')
+        if (!source) { setProviderFallback(true); setLoading(false); return }
         await loadPlayerScript('https://cdn.jsdelivr.net/npm/hls.js@1')
         if (cancelled) return
         const Hls = (window as any).Hls
@@ -135,8 +136,14 @@ function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
       video.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
     }
 
-    start().catch(cause => {
-      if (!cancelled) { setError(cause instanceof Error ? cause.message : 'Could not start this channel.'); setLoading(false) }
+    start().catch(async () => {
+      if (!cancelled) {
+        if (shaka) await shaka.destroy().catch(() => {})
+        if (hls) hls.destroy()
+        engineRef.current = null
+        setProviderFallback(true)
+        setLoading(false)
+      }
     })
     return () => {
       cancelled = true
@@ -183,6 +190,16 @@ function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
   }
   const toggleFullscreen = () => { const wrap = videoRef.current?.parentElement; if (!wrap) return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else wrap.requestFullscreen?.().catch(() => {}) }
   const percent = videoRef.current?.seekable.length ? Math.max(0, Math.min(100, ((currentTime - videoRef.current.seekable.start(videoRef.current.seekable.length - 1)) / Math.max(1, videoRef.current.seekable.end(videoRef.current.seekable.length - 1) - videoRef.current.seekable.start(videoRef.current.seekable.length - 1))) * 100)) : duration ? currentTime / duration * 100 : 0
+
+  if (providerFallback) return <div className="live-tv-player-wrap live-tv-provider-fallback">
+    <iframe
+      src={`https://livetgtv.lovable.app/${channel.catalog === 'v2' ? 'v2/embed' : 'embed'}/${encodeURIComponent(channel.id)}?colour=E50914`}
+      title={`${channel.name} live TV player`}
+      allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+      allowFullScreen
+      referrerPolicy="strict-origin-when-cross-origin"
+    />
+  </div>
 
   return <div className="live-tv-player-wrap">
     <video ref={videoRef} playsInline autoPlay aria-label={`${channel.name} live video`} onVolumeChange={event => { setMuted(event.currentTarget.muted); setVolume(event.currentTarget.volume) }} />
