@@ -6,11 +6,12 @@ import InfoModal from '../components/InfoModal'
 import AuthModal from '../components/AuthModal'
 import { getUser, getWatchlist, toggleWatchlist } from '../lib/storage'
 import type { TmdbItem } from '../lib/tmdb'
+import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
 
 export default function MyListPage() {
   const [user, setUser] = useState(getUser())
   const [watchlist, setWatchlist] = useState<TmdbItem[]>([])
-  const [info, setInfo] = useState<{ id: number; type: 'movie' | 'tv' } | null>(null)
+  const { info, openInfo, closeInfo } = useInfoModalRoute()
   const [showAuth, setShowAuth] = useState(false)
   const [authVersion, setAuthVersion] = useState(0)
   const [hovered, setHovered] = useState<string | null>(null)
@@ -54,7 +55,7 @@ export default function MyListPage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
       <Navbar onAuthClick={() => setShowAuth(true)} authVersion={authVersion}
-        onInfo={item => setInfo({ id: item.id, type: item.mediaType })} />
+        onInfo={openInfo} />
 
       <div style={{ padding: 'clamp(1.5rem, 4vw, 3rem)', paddingTop: '5rem', maxWidth: 1200, margin: '0 auto' }}>
         <h1 style={{ fontSize: 'clamp(1.5rem, 3vw, 2.5rem)', fontWeight: 800, marginBottom: '0.5rem' }}>My List</h1>
@@ -102,7 +103,7 @@ export default function MyListPage() {
                 <div key={key}
                   onMouseEnter={() => setHovered(key)}
                   onMouseLeave={() => setHovered(null)}
-                  onClick={() => setInfo({ id: item.id, type: item.mediaType })}
+                  onClick={() => openInfo(item)}
                   style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', cursor: 'pointer', background: 'var(--bg3)', transform: isHov ? 'scale(1.04)' : 'scale(1)', transition: 'transform 0.2s', boxShadow: isHov ? '0 8px 32px rgba(0,0,0,0.6)' : 'none' }}>
                   <img src={item.poster} alt={item.title} style={{ width: '100%', aspectRatio: '2/3', objectFit: 'cover', display: 'block' }} />
 
@@ -132,7 +133,7 @@ export default function MyListPage() {
         )}
       </div>
 
-      {info && <InfoModal id={info.id} type={info.type} onClose={() => { setInfo(null); setWatchlist(getWatchlist()) }} />}
+      {info && <InfoModal id={info.id} type={info.type} onClose={() => { closeInfo(); setWatchlist(getWatchlist()) }} />}
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} onSuccess={() => { setShowAuth(false); setAuthVersion(v => v + 1); setUser(getUser()); setWatchlist(getWatchlist()) }} />}
     </div>
   )
