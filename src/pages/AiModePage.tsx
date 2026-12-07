@@ -80,6 +80,37 @@ async function findRecommendations(prompt: string) {
   }
 }
 
+async function askFreeModel(prompt: string, history: AiMessage[]) {
+  const messages = [
+    ...history.filter(message => message.role === 'user' || message.role === 'assistant').slice(-8).map(message => ({ role: message.role, content: message.text })),
+    { role: 'user', content: prompt },
+  ]
+  const response = await fetch('/api/ai-chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ messages }),
+  })
+  if (!response.ok) throw new Error('Free AI is unavailable.')
+
+  const result = await response.json()
+  const raw = String(result.reply || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
+  const parsed = JSON.parse(raw)
+  const picks = Array.isArray(parsed.picks) ? parsed.picks.slice(0, 4) : []
+  const matches = await Promise.all(picks.map(async (pick: any) => {
+    const title = typeof pick?.title === 'string' ? pick.title.trim() : ''
+    const mediaType = pick?.mediaType === 'tv' ? 'tv' : 'movie'
+    if (!title) return null
+    const items = await searchTmdb(title)
+    const safeItems = items.filter(item => item.rating !== 'R' && item.mediaType === mediaType)
+    return safeItems.find(item => item.title.toLowerCase() === title.toLowerCase()) || safeItems[0] || null
+  }))
+
+  return {
+    text: typeof parsed.reply === 'string' && parsed.reply.trim() ? parsed.reply.trim() : 'Here are some picks from the catalog.',
+    items: matches.filter((item): item is TmdbItem => Boolean(item)),
+  }
+}
+
 export default function AiModePage() {
   const [chats, setChats] = useState<AiChat[]>(readChats)
   const [activeChatId, setActiveChatId] = useState<string | null>(() => readChats()[0]?.id || null)
@@ -141,7 +172,12 @@ export default function AiModePage() {
     })
 
     try {
-      const result = await findRecommendations(prompt)
+      let result
+      try {
+        result = await askFreeModel(prompt, activeChat?.messages || [])
+      } catch {
+        result = await findRecommendations(prompt)
+      }
       const assistantMessage: AiMessage = { id: makeId(), role: 'assistant', text: result.text, recommendations: result.items }
       setChats(current => current.map(chat => chat.id === chatId
         ? { ...chat, updatedAt: Date.now(), messages: [...chat.messages, assistantMessage] }
@@ -231,7 +267,7 @@ export default function AiModePage() {
               <textarea ref={inputRef} value={input} onChange={event => setInput(event.target.value)} onKeyDown={onInputKeyDown} rows={1} maxLength={500} placeholder="Ask VRDFLIX for a movie or series..." aria-label="Ask for movie and series recommendations" />
               <button type="submit" disabled={!input.trim() || loading} aria-label="Send message"><Send size={18} /></button>
             </form>
-            <p className="ai-disclaimer">RECOMMENDATIONS USE TMDB CATALOG DATA. CHECK RATINGS AND AVAILABILITY.</p>
+            <p className="ai-disclaimer">WHEN ENABLED, PROMPTS GO TO GEMINI. AVOID PERSONAL INFO. CHECK RATINGS AND AVAILABILITY.</p>
           </div>
         </section>
       </main>
