@@ -11,7 +11,7 @@ const sections = [
   {
     icon: Database,
     title: 'Saved preferences and activity',
-    text: 'Your browser may store watchlists, viewing progress, search history, selected player servers, and app preferences. If you sign in, some of this information can sync to your account in Firebase Firestore so it is available across your devices.'
+    text: 'Your browser may store watchlists, viewing progress, search history, AI Mode chat history, selected player servers, and app preferences. AI Mode conversations stay in your browser and are not synced to your account. If you sign in, some other saved information can sync to your account in Firebase Firestore so it is available across your devices.'
   },
   {
     icon: MessageCircle,
@@ -31,7 +31,7 @@ const sections = [
   {
     icon: ExternalLink,
     title: 'External services and players',
-    text: 'VRDFLIX uses services such as Firebase, TMDB, AniList, YouTube, and third-party video players. Search requests may be sent to the relevant catalog provider. When you open an embedded player or external link, that provider may receive connection and viewing data under its own privacy policy. VRDFLIX does not control those services.'
+    text: 'VRDFLIX uses services such as Firebase, TMDB, AniList, YouTube, and third-party video players. Search requests and some AI Mode catalog queries may be sent to the relevant catalog provider. When you open an embedded player or external link, that provider may receive connection and viewing data under its own privacy policy. VRDFLIX does not control those services.'
   },
   {
     icon: ShieldCheck,
