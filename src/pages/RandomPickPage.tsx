@@ -3,10 +3,10 @@ import { Dices, Film, LoaderCircle, Sparkles, Tv } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import InfoModal from '../components/InfoModal'
+import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
 import { getRandomPick, getTmdbCountries, getTmdbLanguages, type RandomPickFilters, type TmdbConfigOption, type TmdbItem } from '../lib/tmdb'
 
 type MediaChoice = RandomPickFilters['mediaType']
-type InfoTarget = { id: number; type: 'movie' | 'tv' }
 
 const genreOptions = [
   { value: 'action', label: 'Action', movie: 28, tv: 10759 },
@@ -52,7 +52,7 @@ export default function RandomPickPage() {
   const [item, setItem] = useState<TmdbItem | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [info, setInfo] = useState<InfoTarget | null>(null)
+  const { info, openInfo, closeInfo } = useInfoModalRoute()
   const resultRef = useRef<HTMLElement>(null)
   const autoPicked = useRef(false)
 
@@ -223,7 +223,7 @@ export default function RandomPickPage() {
                   {item.genres?.slice(0, 3).map(value => <span key={value}>{value}</span>)}
                 </div>
                 <p className="random-pick-overview">{item.overview || 'No description is available for this title yet.'}</p>
-                <button className="random-pick-details" type="button" onClick={() => setInfo({ id: item.id, type: item.mediaType })}>
+                <button className="random-pick-details" type="button" onClick={() => openInfo(item)}>
                   <Sparkles size={17} /> Open details
                 </button>
               </div>
@@ -233,7 +233,7 @@ export default function RandomPickPage() {
       </main>
 
       <Footer />
-      {info && <InfoModal id={info.id} type={info.type} onClose={() => setInfo(null)} />}
+      {info && <InfoModal id={info.id} type={info.type} onClose={closeInfo} />}
     </div>
   )
 }
