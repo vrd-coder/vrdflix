@@ -16,6 +16,7 @@ import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
 import TermsOfUsePage from './pages/TermsOfUsePage'
 import SettingsPage from './pages/SettingsPage'
 import SportsPage from './pages/SportsPage'
+import LiveTvPage from './pages/LiveTvPage'
 import RandomPickPage from './pages/RandomPickPage'
 
 export default function App() {
@@ -40,6 +41,9 @@ export default function App() {
           path="/sports"
           element={<SportsPage />}
         />
+
+        <Route path="/live-tv" element={<LiveTvPage />} />
+        <Route path="/live-tv/:catalog/:id" element={<LiveTvPage />} />
 
         <Route
           path="/random-pick"
