@@ -1,162 +1,181 @@
 import { useEffect, useState } from 'react'
 
-export default function PwaInstallPrompt() {
-  const [prompt, setPrompt] =
-    useState<any>(null)
+const DISMISS_KEY = 'vrdflix:app-prompt-dismissed-at'
+const DISMISS_FOR_MS = 14 * 24 * 60 * 60 * 1000
+const APK_DOWNLOAD_URL = 'https://github.com/vrd-coder/vrdflix/releases/latest/download/VRDFLIX.apk'
 
-  const [show, setShow] =
-    useState(false)
+type PromptPlatform = 'android' | 'ios'
+
+function isInstalledApp() {
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches
+  const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true
+  const twaReferrer = document.referrer.startsWith('android-app://com.vrdflix.app')
+  return standalone || iosStandalone || twaReferrer
+}
+
+function wasRecentlyDismissed() {
+  try {
+    const dismissedAt = Number(localStorage.getItem(DISMISS_KEY))
+    return dismissedAt > 0 && Date.now() - dismissedAt < DISMISS_FOR_MS
+  } catch {
+    return false
+  }
+}
+
+export default function PwaInstallPrompt() {
+  const [platform, setPlatform] = useState<PromptPlatform | null>(null)
 
   useEffect(() => {
-    const handler = (e: any) => {
-      e.preventDefault()
+    if (isInstalledApp() || wasRecentlyDismissed()) return
 
-      setPrompt(e)
+    const userAgent = navigator.userAgent
+    const isAndroid = /Android/i.test(userAgent)
+    const isIOS = /iPhone|iPad|iPod/i.test(userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
-      if (
-        /Android|iPhone|iPad|iPod/i.test(
-          navigator.userAgent
-        )
-      ) {
-        setShow(true)
-      }
-    }
+    if (!isAndroid && !isIOS) return
 
-    window.addEventListener(
-      'beforeinstallprompt',
-      handler
-    )
+    const timer = window.setTimeout(() => {
+      // Android visitors get the APK download offer; iOS visitors get PWA guidance.
+      setPlatform(isAndroid ? 'android' : 'ios')
+    }, 1200)
 
-    return () =>
-      window.removeEventListener(
-        'beforeinstallprompt',
-        handler
-      )
+    return () => window.clearTimeout(timer)
   }, [])
 
-  if (!show) return null
+  if (!platform) return null
+
+  const close = () => {
+    try {
+      localStorage.setItem(DISMISS_KEY, String(Date.now()))
+    } catch {
+      // The prompt still closes when storage is unavailable.
+    }
+    setPlatform(null)
+  }
+
+  const isAndroid = platform === 'android'
 
   return (
     <div
+      role="presentation"
+      onClick={close}
       style={{
         position: 'fixed',
-        bottom: 20,
-        left: 16,
-        right: 16,
-        zIndex: 9999,
-
-        background:
-          'rgba(15,15,20,0.98)',
-
-        border:
-          '1px solid rgba(255,255,255,0.08)',
-
-        borderRadius: 18,
-
+        inset: 0,
+        zIndex: 10000,
+        display: 'grid',
+        placeItems: 'center',
         padding: '1rem',
-
-        display: 'flex',
-
-        alignItems: 'center',
-
-        justifyContent:
-          'space-between',
-
-        gap: '1rem',
-
-        boxShadow:
-          '0 10px 40px rgba(0,0,0,0.45)',
-
-        backdropFilter:
-          'blur(12px)'
+        background: 'rgba(0,0,0,0.72)',
+        backdropFilter: 'blur(8px)',
       }}
     >
-      <div>
-        <div
-          style={{
-            fontWeight: 700,
-            fontSize: '0.95rem'
-          }}
-        >
-          Install VRDFLIX
-        </div>
-
-        <div
-          style={{
-            fontSize: '0.8rem',
-            opacity: 0.7,
-            marginTop: 2
-          }}
-        >
-          Add app to your home screen
-        </div>
-      </div>
-
-      <div
+      <section
+        aria-labelledby="app-install-title"
+        aria-modal="true"
+        role="dialog"
+        onClick={event => event.stopPropagation()}
         style={{
-          display: 'flex',
-          gap: '0.5rem'
+          position: 'relative',
+          width: 'min(100%, 420px)',
+          padding: '1.5rem',
+          borderRadius: 20,
+          border: '1px solid rgba(255,255,255,0.12)',
+          background: '#111116',
+          color: '#fff',
+          boxShadow: '0 24px 80px rgba(0,0,0,0.55)',
+          fontFamily: 'inherit',
         }}
       >
         <button
-          onClick={() =>
-            setShow(false)
-          }
+          type="button"
+          onClick={close}
+          aria-label="Close"
           style={{
-            border: 'none',
-            background:
-              'rgba(255,255,255,0.08)',
-
-            color: 'white',
-
+            position: 'absolute',
+            top: 12,
+            right: 12,
+            width: 36,
+            height: 36,
+            border: 0,
             borderRadius: 10,
-
-            padding:
-              '0.7rem 0.9rem',
-
-            cursor: 'pointer'
+            color: '#ddd',
+            background: 'rgba(255,255,255,0.08)',
+            fontSize: 20,
+            cursor: 'pointer',
           }}
         >
-          ✕
+          ×
         </button>
+
+        <div style={{ color: 'var(--red, #ef233c)', fontWeight: 800, letterSpacing: '0.08em', fontSize: 12 }}>
+          VRDFLIX APP
+        </div>
+        <h2 id="app-install-title" style={{ margin: '0.55rem 2rem 0.5rem 0', fontSize: 22 }}>
+          {isAndroid ? 'Get VRDFLIX for Android' : 'Add VRDFLIX to your Home Screen'}
+        </h2>
+        <p style={{ margin: 0, color: '#b8b8c2', lineHeight: 1.55, fontSize: 14 }}>
+          {isAndroid
+            ? 'Download the Android app and open VRDFLIX from your app list.'
+            : 'In Safari, tap Share, then choose “Add to Home Screen” to use VRDFLIX as a web app.'}
+        </p>
+
+        {isAndroid ? (
+          <a
+            href={APK_DOWNLOAD_URL}
+            onClick={close}
+            style={{
+              display: 'block',
+              marginTop: 20,
+              padding: '13px 16px',
+              borderRadius: 12,
+              color: '#fff',
+              background: 'var(--red, #ef233c)',
+              textAlign: 'center',
+              textDecoration: 'none',
+              fontWeight: 750,
+            }}
+          >
+            Download Android APK
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={close}
+            style={{
+              width: '100%',
+              marginTop: 20,
+              padding: '13px 16px',
+              border: 0,
+              borderRadius: 12,
+              color: '#fff',
+              background: 'var(--red, #ef233c)',
+              fontWeight: 750,
+              cursor: 'pointer',
+            }}
+          >
+            Got it
+          </button>
+        )}
 
         <button
-          onClick={async () => {
-            if (!prompt) return
-
-            prompt.prompt()
-
-            const result =
-              await prompt.userChoice
-
-            if (
-              result.outcome ===
-              'accepted'
-            ) {
-              setShow(false)
-            }
-          }}
+          type="button"
+          onClick={close}
           style={{
-            border: 'none',
-
-            background:
-              'var(--red)',
-
-            color: 'white',
-
-            borderRadius: 10,
-
-            padding:
-              '0.7rem 1rem',
-
-            fontWeight: 700,
-
-            cursor: 'pointer'
+            width: '100%',
+            marginTop: 10,
+            padding: '10px 16px',
+            border: 0,
+            color: '#aaaab4',
+            background: 'transparent',
+            fontWeight: 600,
+            cursor: 'pointer',
           }}
         >
-          Install
+          Maybe later
         </button>
-      </div>
+      </section>
     </div>
   )
 }
