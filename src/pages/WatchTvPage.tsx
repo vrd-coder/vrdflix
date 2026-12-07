@@ -63,6 +63,7 @@ export default function WatchTvPage() {
     if (savedServer === 'PEACH' || savedServer === 'VIDMARIO') return 'VRDFLIX 1'
     if (savedServer === 'MAIN 1') return 'VRDFLIX 3'
     if (savedServer === 'MAIN 5') return 'VRDFLIX 5'
+    if (savedServer === 'FAST') return 'VRDFLIX 2'
     return savedServer || 'VRDFLIX 1'
   })
 
@@ -82,8 +83,8 @@ export default function WatchTvPage() {
   'VRDFLIX 3':
     `https://embed.vidrift.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?brand=VRDFLIX%203&brandColor=E50914`,
 
-  'FAST':
-    `https://vidfast.pro/tv/${id}/${currentSeason}/${currentEpisode}?autoPlay=true&theme=E50914&nextButton=true&autoNext=true`,
+  'VRDFLIX 2':
+    `https://www.vidstuck.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}?branding=VRDFLIX%202&color=E50914`,
 
   'MAIN 2':
     `https://vidsrc.wtf/1/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
