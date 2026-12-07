@@ -183,6 +183,13 @@ export default function InfoModal({ id, type, onClose }: Props) {
     navigate(`/watch/tv/${id}/${selectedSeason}/${episode}`)
   }
 
+  const handleDownload = () => {
+    const url = type === 'movie'
+      ? `https://nxsha.space/embed/movie/${id}`
+      : `https://nxsha.space/embed/tv/${id}/${selectedSeason}/1?episodeSelector=true`
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
 const handleToggleList =
   async () => {
     if (!item) return
@@ -384,10 +391,10 @@ const handleToggleList =
 
                   <button
                     type="button"
-                    onClick={() => {}}
+                    onClick={handleDownload}
                     className="info-pill-btn"
                     aria-label="Download"
-                    title="No download link is configured"
+                    title="Open the download player"
                   >
                     <Download size={16} /> Download
                   </button>
