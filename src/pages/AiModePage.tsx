@@ -200,7 +200,7 @@ export default function AiModePage() {
             }
           } else {
           result = await findRecommendations(prompt)
-            result = { ...result, text: `AI chat is temporarily unavailable. ${result.text}` }
+            result = { ...result, text: `${message || 'AI chat is temporarily unavailable.'} ${result.text}` }
           }
         }
       }
