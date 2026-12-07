@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Search, X, Bell, ChevronDown, LogOut, User, Bookmark, Settings, Menu, Clock, ArrowUpRight, Star } from 'lucide-react'
 import { searchTmdb, type TmdbItem } from '../lib/tmdb'
@@ -121,6 +121,17 @@ useEffect(() => {
   }, [query])
 
   const closeSearch = () => { setSearchOpen(false); setQuery(''); setResults([]) }
+  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const term = query.trim()
+    if (!term) return
+    const updated = [term, ...searchHistory.filter(h => h !== term)].slice(0, 8)
+    setSearchHistory(updated)
+    localStorage.setItem('vrdflix-search-history', JSON.stringify(updated))
+    closeSearch()
+    navigate(`/search?query=${encodeURIComponent(term)}`)
+  }
+
 const removeHistory = (term: string) => {
   const updated = searchHistory.filter(
     h => h !== term
@@ -357,7 +368,7 @@ const removeHistory = (term: string) => {
       {searchOpen && (
         <div className="search-overlay fade-in" onClick={e => { if (e.target === e.currentTarget) closeSearch() }}>
           <div className="search-shell">
-            <div className="search-input-bar">
+            <form className="search-input-bar" onSubmit={handleSearchSubmit}>
               <Search size={20} />
               <input ref={inputRef} value={query} onChange={e => setQuery(e.target.value)}
                 placeholder="Search movies, shows, anime..." />
@@ -367,7 +378,7 @@ const removeHistory = (term: string) => {
                 </button>
               )}
               <button type="button" className="search-esc-btn" onClick={closeSearch}>ESC</button>
-            </div>
+            </form>
             {!query && searchHistory.length > 0 && (
               <section className="search-panel search-history-panel">
                 <div className="search-panel-title">
