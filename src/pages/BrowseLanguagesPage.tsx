@@ -6,6 +6,7 @@ import InfoModal from '../components/InfoModal'
 import { getLanguageCatalog } from '../lib/tmdb'
 import type { TmdbItem } from '../lib/tmdb'
 import { isInWatchlist, toggleWatchlist } from '../lib/storage'
+import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
 
 const languages = [
   'English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese',
@@ -23,11 +24,6 @@ const sortOptions = [
   'Rating (High to Low)',
   'Rating (Low to High)',
 ]
-
-interface InfoTarget {
-  id: number
-  type: 'movie' | 'tv'
-}
 
 function SelectBox({
   label,
@@ -62,7 +58,7 @@ export default function BrowseLanguagesPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
-  const [info, setInfo] = useState<InfoTarget | null>(null)
+  const { info, openInfo, closeInfo } = useInfoModalRoute()
   const [, forceUpdate] = useState(0)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
@@ -141,7 +137,7 @@ export default function BrowseLanguagesPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: '#121216' }}>
-      <Navbar onInfo={item => setInfo({ id: item.id, type: item.mediaType })} />
+      <Navbar onInfo={openInfo} />
 
       <main className="language-page">
         <div className="language-page-head">
@@ -189,7 +185,7 @@ export default function BrowseLanguagesPage() {
               <article
                 key={`${item.mediaType}-${item.id}`}
                 className="language-card"
-                onClick={() => setInfo({ id: item.id, type: item.mediaType })}
+                onClick={() => openInfo(item)}
               >
                 <img className="language-card-base-img" src={item.backdrop || item.poster} alt={item.title} />
                 <img className="language-card-preview-img" src={item.poster || item.backdrop} alt="" aria-hidden="true" />
@@ -203,7 +199,7 @@ export default function BrowseLanguagesPage() {
                     <button onClick={e => { e.stopPropagation(); toggleWatchlist(item); forceUpdate(v => v + 1) }} aria-label="Add to list">
                       {isInWatchlist(item.id, item.mediaType) ? <Check size={22} /> : <Plus size={24} />}
                     </button>
-                    <button onClick={e => { e.stopPropagation(); setInfo({ id: item.id, type: item.mediaType }) }} aria-label="More info">
+                    <button onClick={e => { e.stopPropagation(); openInfo(item) }} aria-label="More info">
                       <Info size={22} />
                     </button>
                   </div>
@@ -237,7 +233,7 @@ export default function BrowseLanguagesPage() {
         <InfoModal
           id={info.id}
           type={info.type}
-          onClose={() => setInfo(null)}
+          onClose={closeInfo}
         />
       )}
     </div>
