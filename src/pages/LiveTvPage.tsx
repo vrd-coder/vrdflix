@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, LoaderCircle, Radio, RefreshCw, Search, Tv } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, LoaderCircle, Maximize, Pause, Play, Radio, RefreshCw, Search, Tv, Volume2, VolumeX } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
@@ -41,9 +41,164 @@ async function fetchCatalog(path: string, catalog: Catalog, signal: AbortSignal)
   return normalizeChannels(await response.json() as ChannelListResponse, catalog)
 }
 
-function channelEmbed(channel: LiveChannel) {
-  const path = channel.catalog === 'v2' ? 'v2/embed' : 'embed'
-  return `https://livetgtv.lovable.app/${path}/${encodeURIComponent(channel.id)}?colour=E50914`
+type Quality = { id: string; label: string }
+
+const scriptLoads = new Map<string, Promise<void>>()
+function loadPlayerScript(src: string) {
+  const cached = scriptLoads.get(src)
+  if (cached) return cached
+  const pending = new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`)
+    if (existing?.dataset.loaded === 'true') return resolve()
+    const script = existing || document.createElement('script')
+    const onLoad = () => { script.dataset.loaded = 'true'; resolve() }
+    const onError = () => { scriptLoads.delete(src); reject(new Error('The video playback library could not be loaded. Check your connection and try again.')) }
+    script.addEventListener('load', onLoad, { once: true })
+    script.addEventListener('error', onError, { once: true })
+    if (!existing) { script.src = src; script.async = true; document.head.appendChild(script) }
+  })
+  scriptLoads.set(src, pending)
+  return pending
+}
+
+function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const engineRef = useRef<any>(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [playing, setPlaying] = useState(false)
+  const [muted, setMuted] = useState(false)
+  const [volume, setVolume] = useState(0.8)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [live, setLive] = useState(false)
+  const [qualities, setQualities] = useState<Quality[]>([])
+  const [quality, setQuality] = useState('auto')
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    let cancelled = false
+    let hls: any = null
+    let shaka: any = null
+    setLoading(true); setError(''); setQualities([]); setQuality('auto')
+
+    const start = async () => {
+      const endpoint = channel.catalog === 'v2' ? `v2/channels/${encodeURIComponent(channel.id)}` : `channels/${encodeURIComponent(channel.id)}`
+      const response = await fetch(`${LIVE_TV_API}/${endpoint}`, { cache: 'no-store' })
+      if (!response.ok) throw new Error(`Channel source returned ${response.status}. Try reloading in a moment.`)
+      const details = await response.json()
+      if (cancelled) return
+
+      if (channel.catalog === 'v1') {
+        const source = Array.isArray(details.sources) ? details.sources.find((item: unknown) => typeof item === 'string' && item) : null
+        if (!source) throw new Error(details.message || 'This channel has no playable source right now.')
+        await loadPlayerScript('https://cdn.jsdelivr.net/npm/shaka-player@5.3.3/dist/shaka-player.compiled.min.js')
+        if (cancelled) return
+        const api = (window as any).shaka
+        api.polyfill.installAll()
+        shaka = new api.Player()
+        engineRef.current = shaka
+        await shaka.attach(video)
+        if (details.drm?.type === 'clearkey' && details.drm.keyId && details.drm.key) {
+          shaka.configure({ drm: { clearKeys: { [String(details.drm.keyId).toLowerCase()]: String(details.drm.key).toLowerCase() } } })
+        }
+        await shaka.load(source)
+        const tracks = shaka.getVariantTracks().filter((track: any) => track.active || track.height || track.bandwidth)
+        const unique = new Map<string, Quality>()
+        tracks.forEach((track: any) => {
+          const label = track.height ? `${track.height}p` : `${Math.round((track.bandwidth || 0) / 1000)} kbps`
+          unique.set(`${track.height || 0}:${track.bandwidth || 0}`, { id: String(track.id), label })
+        })
+        if (!cancelled) setQualities(Array.from(unique.values()))
+      } else {
+        const source = Array.isArray(details.servers) ? details.servers.find((item: any) => typeof item.playable === 'string' && item.playable)?.playable : null
+        if (!source) throw new Error('This channel has no playable source right now.')
+        await loadPlayerScript('https://cdn.jsdelivr.net/npm/hls.js@1')
+        if (cancelled) return
+        const Hls = (window as any).Hls
+        if (Hls?.isSupported()) {
+          hls = new Hls({ enableWorker: true })
+          engineRef.current = hls
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (!cancelled) setQualities(hls.levels.map((level: any, index: number) => ({ id: String(index), label: level.height ? `${level.height}p` : `${Math.round(level.bitrate / 1000)} kbps` })))
+          })
+          hls.loadSource(source)
+          hls.attachMedia(video)
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          video.src = source
+        } else throw new Error('This browser does not support this channel format.')
+      }
+      if (cancelled) return
+      setLoading(false)
+      video.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
+    }
+
+    start().catch(cause => {
+      if (!cancelled) { setError(cause instanceof Error ? cause.message : 'Could not start this channel.'); setLoading(false) }
+    })
+    return () => {
+      cancelled = true
+      if (shaka) shaka.destroy().catch(() => {})
+      if (hls) hls.destroy()
+      engineRef.current = null
+      video.pause(); video.removeAttribute('src'); video.load()
+    }
+  }, [channel.catalog, channel.id, reloadKey])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    const sync = () => {
+      setCurrentTime(video.currentTime || 0)
+      setDuration(Number.isFinite(video.duration) ? video.duration : 0)
+      const ranges = video.seekable
+      setLive(ranges.length > 0 && ranges.end(ranges.length - 1) - video.currentTime > 8)
+      setPlaying(!video.paused)
+    }
+    video.addEventListener('timeupdate', sync); video.addEventListener('durationchange', sync); video.addEventListener('play', sync); video.addEventListener('pause', sync); video.addEventListener('progress', sync)
+    return () => { video.removeEventListener('timeupdate', sync); video.removeEventListener('durationchange', sync); video.removeEventListener('play', sync); video.removeEventListener('pause', sync); video.removeEventListener('progress', sync) }
+  }, [])
+
+  const togglePlay = () => { const video = videoRef.current; if (!video) return; if (video.paused) video.play().catch(() => {}); else video.pause() }
+  const seekTo = (value: number) => {
+    const video = videoRef.current
+    if (!video) return
+    if (video.seekable.length) {
+      const start = video.seekable.start(video.seekable.length - 1), end = video.seekable.end(video.seekable.length - 1)
+      video.currentTime = start + (end - start) * value
+    } else if (duration) video.currentTime = duration * value
+  }
+  const goLive = () => { const video = videoRef.current; if (video?.seekable.length) video.currentTime = video.seekable.end(video.seekable.length - 1) - 1 }
+  const updateQuality = (value: string) => {
+    setQuality(value)
+    if (channel.catalog === 'v2' && engineRef.current) engineRef.current.currentLevel = value === 'auto' ? -1 : Number(value)
+    else if (channel.catalog === 'v1' && engineRef.current) {
+      const player = engineRef.current
+      const track = player.getVariantTracks().find((item: any) => String(item.id) === value)
+      if (value === 'auto') player.configure({ abr: { enabled: true } })
+      else if (track) { player.configure({ abr: { enabled: false } }); player.selectVariantTrack(track, true) }
+    }
+  }
+  const toggleFullscreen = () => { const wrap = videoRef.current?.parentElement; if (!wrap) return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else wrap.requestFullscreen?.().catch(() => {}) }
+  const percent = videoRef.current?.seekable.length ? Math.max(0, Math.min(100, ((currentTime - videoRef.current.seekable.start(videoRef.current.seekable.length - 1)) / Math.max(1, videoRef.current.seekable.end(videoRef.current.seekable.length - 1) - videoRef.current.seekable.start(videoRef.current.seekable.length - 1))) * 100)) : duration ? currentTime / duration * 100 : 0
+
+  return <div className="live-tv-player-wrap">
+    <video ref={videoRef} playsInline autoPlay aria-label={`${channel.name} live video`} onVolumeChange={event => { setMuted(event.currentTarget.muted); setVolume(event.currentTarget.volume) }} />
+    {loading && <div className="live-tv-player-message"><LoaderCircle className="is-spinning" size={25} /> Connecting to channel…</div>}
+    {error && <div className="live-tv-player-message live-tv-player-error"><Tv size={25} /><span>{error}</span><button type="button" onClick={() => setReloadKey(value => value + 1)}>Try again</button></div>}
+    <div className="live-tv-controls" aria-label="Live TV player controls">
+      <button type="button" title={playing ? 'Pause' : 'Play'} aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlay}>{playing ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}</button>
+      <button type="button" title={muted ? 'Unmute' : 'Mute'} aria-label={muted ? 'Unmute' : 'Mute'} onClick={() => { const video = videoRef.current; if (video) video.muted = !video.muted }}>{muted || volume === 0 ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>
+      <input className="live-tv-volume" type="range" min="0" max="1" step="0.01" value={muted ? 0 : volume} aria-label="Volume" onChange={event => { const video = videoRef.current; if (video) { video.volume = Number(event.target.value); video.muted = false } }} />
+      <input className="live-tv-seek" type="range" min="0" max="100" step="0.1" value={percent} aria-label="Seek live stream" onChange={event => seekTo(Number(event.target.value) / 100)} />
+      <button className={`live-tv-go-live ${live ? 'is-live' : ''}`} type="button" onClick={goLive}>● GO LIVE</button>
+      <select value={quality} onChange={event => updateQuality(event.target.value)} aria-label="Video quality"><option value="auto">AUTO</option>{qualities.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
+      <button type="button" title="Refresh channel" aria-label="Refresh channel" onClick={() => setReloadKey(value => value + 1)}><RefreshCw size={16} /></button>
+      <button type="button" title="Fullscreen" aria-label="Fullscreen" onClick={toggleFullscreen}><Maximize size={16} /></button>
+    </div>
+  </div>
 }
 
 export default function LiveTvPage() {
@@ -122,19 +277,9 @@ export default function LiveTvPage() {
                   <h1>{selectedChannel.name}</h1>
                   <p>{selectedChannel.category} · {selectedChannel.catalog === 'v2' ? '24/7 channel' : 'Live channel'}</p>
                 </header>
-                <div className="live-tv-player-wrap">
-                  <iframe
-                    key={`${selectedChannel.catalog}:${selectedChannel.id}:${reloadKey}`}
-                    src={channelEmbed(selectedChannel)}
-                    title={`${selectedChannel.name} live TV player`}
-                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-                    allowFullScreen
-                    referrerPolicy="strict-origin-when-cross-origin"
-                  />
-                </div>
+                <LiveTvPlayer key={`${selectedChannel.catalog}:${selectedChannel.id}`} channel={selectedChannel} />
                 <div className="live-tv-player-actions">
-                  <span><Radio size={14} /> Playing through the channel’s Live TV player</span>
-                  <button type="button" onClick={() => setReloadKey(value => value + 1)}><RefreshCw size={15} /> Reload player</button>
+                  <span><Radio size={14} /> Live stream · Use GO LIVE to return to the current broadcast</span>
                 </div>
               </>
             ) : (
