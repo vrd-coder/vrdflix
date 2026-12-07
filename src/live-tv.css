@@ -217,6 +217,7 @@
 .live-tv-controls select option { color: white; background: #17171b; }
 .live-tv-player-actions { justify-content: space-between; gap: 1rem; margin-top: 0.8rem; color: var(--fg3); font-size: 0.8rem; }
 .live-tv-player-actions span { gap: 0.4rem; }
+.live-tv-player-actions.has-fallback-tip { justify-content: flex-start; padding: 0.7rem 0.85rem; border: 1px solid rgba(229,9,20,0.2); border-radius: 9px; color: var(--fg2); background: rgba(229,9,20,0.055); line-height: 1.45; }
 .live-tv-player-actions button { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; color: var(--fg2); background: transparent; font: inherit; cursor: pointer; }
 .live-tv-player-actions button:hover { color: white; border-color: var(--red); }
 
