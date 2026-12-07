@@ -18,6 +18,7 @@ import SettingsPage from './pages/SettingsPage'
 import SportsPage from './pages/SportsPage'
 import LiveTvPage from './pages/LiveTvPage'
 import RandomPickPage from './pages/RandomPickPage'
+import PersonPage from './pages/PersonPage'
 
 export default function App() {
   return (
@@ -74,6 +75,8 @@ export default function App() {
           path="/browse-languages"
           element={<BrowseLanguagesPage />}
         />
+
+        <Route path="/person/:id" element={<PersonPage />} />
 
         <Route
           path="/profile"
