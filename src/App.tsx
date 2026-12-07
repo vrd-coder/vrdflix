@@ -20,6 +20,7 @@ import LiveTvPage from './pages/LiveTvPage'
 import RandomPickPage from './pages/RandomPickPage'
 import PersonPage from './pages/PersonPage'
 import SearchResultsPage from './pages/SearchResultsPage'
+import AiModePage from './pages/AiModePage'
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/search" element={<SearchResultsPage />} />
+        <Route path="/ai-mode" element={<AiModePage />} />
 
         <Route
           path="/movies"
