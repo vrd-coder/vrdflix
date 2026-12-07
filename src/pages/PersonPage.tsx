@@ -21,12 +21,14 @@ export default function PersonPage() {
   const personId = Number(id)
   const [person, setPerson] = useState<TmdbPerson | null>(null)
   const [loading, setLoading] = useState(true)
+  const [biographyExpanded, setBiographyExpanded] = useState(false)
   const { info, openInfo, closeInfo } = useInfoModalRoute()
 
   useEffect(() => {
     let active = true
     setLoading(true)
     setPerson(null)
+    setBiographyExpanded(false)
     window.scrollTo({ top: 0 })
 
     if (!Number.isSafeInteger(personId) || personId <= 0) {
@@ -45,6 +47,7 @@ export default function PersonPage() {
   const birthday = formatBirthday(person?.birthday)
   const birthYear = person?.birthday?.slice(0, 4)
   const deathYear = person?.deathday?.slice(0, 4)
+  const hasLongBiography = (person?.biography?.length || 0) > 420
 
   return (
     <div className="person-page">
@@ -75,7 +78,23 @@ export default function PersonPage() {
                   )}
                   {person.birthplace && <span><MapPin size={16} /> {person.birthplace}</span>}
                 </div>
-                {person.biography && <p className="person-biography">{person.biography}</p>}
+                {person.biography && (
+                  <div className="person-biography-wrap">
+                    <p className={`person-biography ${hasLongBiography && !biographyExpanded ? 'is-collapsed' : ''}`}>
+                      {person.biography}
+                    </p>
+                    {hasLongBiography && (
+                      <button
+                        type="button"
+                        className="person-biography-toggle"
+                        aria-expanded={biographyExpanded}
+                        onClick={() => setBiographyExpanded(expanded => !expanded)}
+                      >
+                        {biographyExpanded ? 'Show less' : 'Read more'}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </section>
 
