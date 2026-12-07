@@ -8,6 +8,15 @@ import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
 type AiMessage = { id: string; role: 'user' | 'assistant'; text: string; recommendations?: TmdbItem[]; recommendationNotes?: string[] }
 type AiChat = { id: string; title: string; updatedAt: number; messages: AiMessage[] }
 const STORAGE_KEY = 'vrdflix_ai_chats'
+const CREATOR_HANDLE = '@pinkmanonmars'
+const CREATOR_INSTAGRAM_URL = 'https://www.instagram.com/pinkmanonmars/'
+const CREATOR_CREDIT_LINES = [
+  `I was created by ${CREATOR_HANDLE}, the person behind VRDFLIX.`,
+  `The human who built VRDFLIX is ${CREATOR_HANDLE}.`,
+  `My creator is ${CREATOR_HANDLE} — the maker of VRDFLIX.`,
+  `Credit for creating me goes to ${CREATOR_HANDLE}, who made VRDFLIX.`,
+  `I'm VRDFLIX's cinema guide, created by ${CREATOR_HANDLE}.`,
+]
 
 const genreMatches: { name: string; id: number; tvId?: number; terms: string[] }[] = [
   { name: 'horror', id: 27, tvId: 9648, terms: ['horror', 'scary', 'terrifying', 'spooky'] },
@@ -43,6 +52,20 @@ function isGreeting(prompt: string) {
 
 function isNameQuestion(prompt: string) {
   return /\b(?:what(?:'s| is) your name|who are you)\b/i.test(prompt.trim())
+}
+
+function isCreatorQuestion(prompt: string) {
+  return /\bwho\s+(?:made|created|built|developed)\s+(?:you|this\s+ai|vrdflix)\b|\bwho(?:'s|\s+is)\s+(?:your\s+)?(?:creator|maker)\b|\bwho(?:'s|\s+is)\s+behind\s+(?:you|vrdflix)\b/i.test(prompt.trim())
+}
+
+function getCreatorCredit() {
+  return CREATOR_CREDIT_LINES[Math.floor(Math.random() * CREATOR_CREDIT_LINES.length)]
+}
+
+function renderMessageText(text: string) {
+  return text.split(CREATOR_HANDLE).map((part, index) => part === CREATOR_HANDLE
+    ? <a key={`creator-${index}`} href={CREATOR_INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">{part}</a>
+    : part)
 }
 
 function isWhereFollowup(prompt: string) {
@@ -223,6 +246,8 @@ export default function AiModePage() {
       let result
       if (isGreeting(prompt)) {
         result = await findRecommendations(prompt)
+      } else if (isCreatorQuestion(prompt)) {
+        result = { items: [], text: getCreatorCredit() }
       } else if (isNameQuestion(prompt)) {
         result = { items: [], text: "I'm VRDFLIX, your cinema guide." }
       } else if (isWhereFollowup(prompt)) {
@@ -318,7 +343,7 @@ export default function AiModePage() {
               <article className={`ai-message ${message.role}`} key={message.id}>
                 {message.role === 'assistant' && <span className="ai-message-mark"><Sparkles size={15} /></span>}
                 <div className="ai-message-content">
-                  <p className="ai-message-text">{message.text}</p>
+                  <p className="ai-message-text">{message.role === 'assistant' ? renderMessageText(message.text) : message.text}</p>
                   {message.recommendations?.length ? (
                     <ul className="ai-pick-explanations">
                       {message.recommendations.map((item, index) => (
