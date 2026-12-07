@@ -184,10 +184,16 @@ export default function InfoModal({ id, type, onClose }: Props) {
   }
 
   const handleDownload = () => {
-    const url = type === 'movie'
-      ? `https://nxsha.space/dl/movie/${id}`
-      : `https://nxsha.space/dl/tv/${id}/${selectedSeason}/1`
+    const url = `https://nxsha.space/dl/movie/${id}`
     window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
+  const handleEpisodeDownload = (episode: number) => {
+    window.open(
+      `https://nxsha.space/dl/tv/${id}/${selectedSeason}/${episode}`,
+      '_blank',
+      'noopener,noreferrer'
+    )
   }
 
 const handleToggleList =
@@ -389,15 +395,17 @@ const handleToggleList =
                     </button>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={handleDownload}
-                    className="info-pill-btn"
-                    aria-label="Download"
-                    title="Open the download player"
-                  >
-                    <Download size={16} /> Download
-                  </button>
+                  {type === 'movie' && (
+                    <button
+                      type="button"
+                      onClick={handleDownload}
+                      className="info-pill-btn"
+                      aria-label="Download"
+                      title="Open the download player"
+                    >
+                      <Download size={16} /> Download
+                    </button>
+                  )}
 
                   {(item.universe?.length > 0 || item.recommended?.length > 0) && (
                     <button
@@ -450,17 +458,29 @@ const handleToggleList =
 
                 <div className="episode-list">
                   {filteredEpisodes.map(ep => (
-                    <button key={ep.id} onClick={() => handleEpisodePlay(ep.episode)} className="episode-card">
-                      <div className="episode-thumb">
-                        {ep.still ? <img src={ep.still} alt={ep.title} /> : <div />}
-                        <span>{ep.episode}</span>
-                      </div>
-                      <div className="episode-copy">
-                        <h3>{ep.title}</h3>
-                        {ep.runtime && <p>{ep.runtime} min</p>}
-                        <p>{ep.overview || 'No description available.'}</p>
-                      </div>
-                    </button>
+                    <div key={ep.id} className="episode-card">
+                      <button type="button" onClick={() => handleEpisodePlay(ep.episode)} className="episode-play-button">
+                        <div className="episode-thumb">
+                          {ep.still ? <img src={ep.still} alt={ep.title} /> : <div />}
+                          <span>{ep.episode}</span>
+                        </div>
+                        <div className="episode-copy">
+                          <h3>{ep.title}</h3>
+                          {ep.runtime && <p>{ep.runtime} min</p>}
+                          <p>{ep.overview || 'No description available.'}</p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        className="episode-download-btn"
+                        onClick={() => handleEpisodeDownload(ep.episode)}
+                        aria-label={`Download season ${selectedSeason}, episode ${ep.episode}`}
+                        title={`Download episode ${ep.episode}`}
+                      >
+                        <Download size={18} />
+                        <span>Download</span>
+                      </button>
+                    </div>
                   ))}
                 </div>
               </section>
