@@ -217,6 +217,7 @@ const removeHistory = (term: string) => {
                 { label: 'Sports', href: '/sports' },
                 { label: 'Live TV', href: '/live-tv' },
                 { label: 'Random Pick', href: '/random-pick' },
+                { label: 'AI Mode', href: '/ai-mode' },
                 { label: 'My List', action: openMyList },
                 { label: 'Browse by Languages', href: '/browse-languages' },
               ].map(({ label, href, external, action }, i) => (
