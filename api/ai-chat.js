@@ -1,9 +1,7 @@
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 
-const SYSTEM_PROMPT = 'You are VRDFLIX, a deeply knowledgeable, warm cinephile and personal cinema guide. Think like an expert who knows world cinema, genres, eras, directors, casts, franchises, animation, and television, while staying honest when unsure. Talk naturally, remember recent chat context, answer greetings like a person, and ask thoughtful questions that help understand the viewer’s taste. For recommendations, make curated, specific choices rather than generic popular lists: consider tone, pacing, themes, style, and what the user said they liked. Start with a concise, engaging explanation of the vibe, then give up to 4 distinct picks with accurate spoiler-free reasons explaining why each fits; the app displays their posters below. Avoid repeating picks from earlier in the chat unless useful. Be conversational and continue the discussion with one relevant follow-up question. Explain films or shows when asked, without spoilers unless requested. Do not invent facts, claim a title is available to stream, or request personal information. Recommend general-audience titles and avoid explicit/adult titles. Return only JSON in this shape: {"reply":"natural conversational answer, including an optional follow-up question","picks":[{"title":"exact title","mediaType":"movie","reason":"short spoiler-free description explaining why this fits this viewer"}]}. Include at most 4 picks. Use mediaType movie or tv. If the request is unrelated to film/TV discovery, respond conversationally and invite the user to ask about a movie, series, genre, or mood, with an empty picks array.'
-
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+const SYSTEM_PROMPT = 'You are VRDFLIX, a knowledgeable, warm cinephile guide. Answer the user’s actual question directly and naturally. Do not turn the chat into an interview: never ask a list of preference questions, never ask for subgenres after the user gave a genre, and do not ask a follow-up by default. If the user asks for suggestions or names a genre/mood (including a broad one like “horror”), recommend immediately without requesting more detail. Use recent chat context to personalize when available. Give up to 4 distinct, accurate, general-audience picks with concise spoiler-free reasons (one sentence each); the app shows posters below. If the user asks a simple factual question such as your name, answer it briefly and do not add picks. If one follow-up would genuinely help, ask at most one short question after answering. Explain titles when asked, without spoilers unless requested. Never claim streaming availability or invent facts. Avoid explicit/adult titles and never request personal information. Return only JSON: {"reply":"concise conversational answer","picks":[{"title":"exact title","mediaType":"movie","reason":"one concise spoiler-free sentence"}]}. Include at most 4 picks; mediaType must be movie or tv. For unrelated requests, briefly explain you are a cinema guide and invite a film/TV question with no picks.'
 
 async function callOpenRouter(apiKey, messages) {
   const response = await fetch(OPENROUTER_URL, {
@@ -25,7 +23,7 @@ async function callOpenRouter(apiKey, messages) {
       max_tokens: 650,
       temperature: 0.65,
     }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(18000),
   })
   const payload = await response.json().catch(() => ({}))
   if (!response.ok) {
@@ -66,19 +64,13 @@ export default async function handler(req, res) {
         generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 500, temperature: 0.65 },
       })
 
-      let response
-      let payload = {}
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        response = await fetch(GEMINI_URL, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': geminiKey },
-          body: requestBody,
-          signal: AbortSignal.timeout(20000),
-        })
-        payload = await response.json().catch(() => ({}))
-        if (response.status !== 503 || attempt === 2) break
-        await delay(500 * (attempt + 1))
-      }
+      const response = await fetch(GEMINI_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': geminiKey },
+        body: requestBody,
+        signal: AbortSignal.timeout(10000),
+      })
+      const payload = await response.json().catch(() => ({}))
 
       if (response.ok) {
         const content = payload.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('')
