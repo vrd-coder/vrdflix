@@ -31,7 +31,7 @@ const sections = [
   {
     icon: ExternalLink,
     title: 'External services and players',
-    text: 'VRDFLIX uses services such as Firebase, TMDB, AniList, YouTube, and third-party video players. Search requests and some AI Mode catalog queries may be sent to the relevant catalog provider. When you open an embedded player or external link, that provider may receive connection and viewing data under its own privacy policy. VRDFLIX does not control those services.'
+    text: 'VRDFLIX uses services such as Firebase, TMDB, AniList, YouTube, Google Gemini, and third-party video players. Search requests and some AI Mode catalog queries may be sent to the relevant catalog provider. When Gemini is enabled, your prompt and recent chat context are sent to Google to generate a response. Google states that free-tier Gemini API content may be used to improve its products. When you open an embedded player or external link, that provider may receive connection and viewing data under its own privacy policy. VRDFLIX does not control those services.'
   },
   {
     icon: ShieldCheck,
@@ -100,6 +100,8 @@ export default function PrivacyPolicyPage() {
             <a href="https://firebase.google.com/support/privacy/" target="_blank" rel="noreferrer">Firebase privacy information</a>
             {' · '}
             <a href="https://vercel.com/legal/privacy-notice" target="_blank" rel="noreferrer">Vercel privacy notice</a>
+            {' · '}
+            <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noreferrer">Gemini API pricing and data-use terms</a>
             {' · '}
             <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google and YouTube privacy policy</a>
           </p>
