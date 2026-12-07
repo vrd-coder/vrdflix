@@ -15,8 +15,8 @@ async function callOpenRouter(apiKey, messages) {
       'x-title': 'VRDFLIX',
     },
     body: JSON.stringify({
-      // This router only selects models listed as free by OpenRouter.
-      model: 'openrouter/free',
+      // Pin the fallback to NVIDIA Nemotron 3 Ultra's explicitly free variant.
+      model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         ...messages.map(message => ({ role: message.role === 'model' ? 'assistant' : 'user', content: message.parts[0].text })),
