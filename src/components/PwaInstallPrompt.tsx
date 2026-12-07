@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 const DISMISS_KEY = 'vrdflix:app-prompt-dismissed-at'
 const DISMISS_FOR_MS = 14 * 24 * 60 * 60 * 1000
 const APK_DOWNLOAD_URL = 'https://github.com/vrd-coder/vrdflix/releases/download/v2.0.0/VRDFLIX.apk'
+const ANDROID_BRAVE_URL = 'https://play.google.com/store/apps/details?id=com.brave.browser&hl=en&pli=1'
+const IOS_BRAVE_URL = 'https://apps.apple.com/us/app/brave-browser-search-engine/id1052879175'
 
 type PromptPlatform = 'android' | 'ios'
 
@@ -113,50 +115,27 @@ export default function PwaInstallPrompt() {
           VRDFLIX APP
         </div>
         <h2 id="app-install-title" style={{ margin: '0.55rem 2rem 0.5rem 0', fontSize: 22 }}>
-          {isAndroid ? 'Get VRDFLIX for Android' : 'Add VRDFLIX to your Home Screen'}
+          {isAndroid ? 'Install VRDFLIX on Android' : 'Use VRDFLIX on iPhone and iPad'}
         </h2>
         <p style={{ margin: 0, color: '#b8b8c2', lineHeight: 1.55, fontSize: 14 }}>
           {isAndroid
-            ? 'Download the Android app and open VRDFLIX from your app list.'
-            : 'In Safari, tap Share, then choose “Add to Home Screen” to use VRDFLIX as a web app.'}
+            ? 'For the best experience, install Brave first, then install the VRDFLIX app. Reopen the app after installing Brave so it can launch with Brave.'
+            : 'Install Brave Browser, then open VRDFLIX in Brave for the recommended experience. iOS uses the website; Android APKs do not install on iPhone or iPad.'}
         </p>
 
         {isAndroid ? (
-          <a
-            href={APK_DOWNLOAD_URL}
-            onClick={close}
-            style={{
-              display: 'block',
-              marginTop: 20,
-              padding: '13px 16px',
-              borderRadius: 12,
-              color: '#fff',
-              background: 'var(--red, #ef233c)',
-              textAlign: 'center',
-              textDecoration: 'none',
-              fontWeight: 750,
-            }}
-          >
-            Download Android APK
-          </a>
+          <div style={{ display: 'grid', gap: 10, marginTop: 20 }}>
+            <a href={ANDROID_BRAVE_URL} target="_blank" rel="noreferrer" style={{ display: 'block', padding: '13px 16px', borderRadius: 12, color: '#fff', background: '#24242b', textAlign: 'center', textDecoration: 'none', fontWeight: 750 }}>
+              Step 1 · Install Brave Browser
+            </a>
+            <a href={APK_DOWNLOAD_URL} onClick={close} style={{ display: 'block', padding: '13px 16px', borderRadius: 12, color: '#fff', background: 'var(--red, #ef233c)', textAlign: 'center', textDecoration: 'none', fontWeight: 750 }}>
+              Step 2 · Download VRDFLIX APK
+            </a>
+          </div>
         ) : (
-          <button
-            type="button"
-            onClick={close}
-            style={{
-              width: '100%',
-              marginTop: 20,
-              padding: '13px 16px',
-              border: 0,
-              borderRadius: 12,
-              color: '#fff',
-              background: 'var(--red, #ef233c)',
-              fontWeight: 750,
-              cursor: 'pointer',
-            }}
-          >
-            Got it
-          </button>
+          <a href={IOS_BRAVE_URL} target="_blank" rel="noreferrer" onClick={close} style={{ display: 'block', marginTop: 20, padding: '13px 16px', borderRadius: 12, color: '#fff', background: 'var(--red, #ef233c)', textAlign: 'center', textDecoration: 'none', fontWeight: 750 }}>
+            Install Brave from the App Store
+          </a>
         )}
 
         <button

@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useNavigate } from 'react-router-dom'
-import { X, Home, Film, Tv, Star, Bookmark, User, LogOut, ExternalLink, Languages, Settings, Trophy, Shuffle, Radio, Sparkles } from 'lucide-react'
+import { X, Home, Film, Tv, Star, Bookmark, User, LogOut, ExternalLink, Languages, Settings, Trophy, Shuffle, Radio, Sparkles, Download } from 'lucide-react'
 import { getUser, clearUser } from '../lib/storage'
+import { isInstalledAppContext } from '../lib/appContext'
 
 interface Props {
   onClose: () => void
@@ -130,7 +131,12 @@ export default function MobileMenu({ onClose, onAuthClick }: Props) {
     label: 'Browse by Languages',
     action: () => go('/browse-languages')
   },
-].map(({ icon, label, action, external }) => (
+  {
+    icon: <Download size={18} />,
+    label: 'Download',
+    action: () => go('/download')
+  },
+].filter(item => item.label !== 'Download' || !isInstalledAppContext()).map(({ icon, label, action, external }) => (
             <button key={label} onClick={action}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.875rem', padding: '0.8rem 1.25rem', background: 'none', border: 'none', color: 'var(--fg2)', cursor: 'pointer', fontFamily: "'Outfit'", fontSize: '0.95rem', fontWeight: 500, textAlign: 'left', transition: 'background 0.15s, color 0.15s' }}
               onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg3)'; e.currentTarget.style.color = 'var(--fg)' }}

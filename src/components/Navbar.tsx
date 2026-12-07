@@ -5,6 +5,7 @@ import { searchTmdb, type TmdbItem } from '../lib/tmdb'
 import { getUser, clearUser, getNotifications, markAllRead, getUnreadCount } from '../lib/storage'
 import MobileMenu from './MobileMenu'
 import type { User as UserType, Notification } from '../lib/storage'
+import { isInstalledAppContext } from '../lib/appContext'
 
 // Logo component — uses image if available, fallback to text
 function Logo() {
@@ -220,7 +221,8 @@ const removeHistory = (term: string) => {
                 { label: 'AI Mode', href: '/ai-mode' },
                 { label: 'My List', action: openMyList },
                 { label: 'Browse by Languages', href: '/browse-languages' },
-              ].map(({ label, href, external, action }, i) => (
+                { label: 'Download', href: '/download' },
+              ].filter(item => item.label !== 'Download' || !isInstalledAppContext()).map(({ label, href, external, action }, i) => (
                 <li key={label}>
                   {action ? (
                     <button onClick={action}

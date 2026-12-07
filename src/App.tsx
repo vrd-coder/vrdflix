@@ -9,7 +9,10 @@ import ProfilePage from './pages/ProfilePage'
 import MoviesPage from './pages/MoviesPage'
 import TvShowsPage from './pages/TvShowsPage'
 import BrowseLanguagesPage from './pages/BrowseLanguagesPage'
+import DownloadPage from './pages/DownloadPage'
 import PwaInstallPrompt from './components/PwaInstallPrompt'
+import BraveBrowserNotice from './components/BraveBrowserNotice'
+import { isInstalledAppContext } from './lib/appContext'
 import FaqPage from './pages/FaqPage'
 import PricingPage from './pages/PricingPage'
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
@@ -26,6 +29,7 @@ export default function App() {
   return (
     <BrowserRouter>
     <PwaInstallPrompt />
+    <BraveBrowserNotice />
 
       <Routes>
         <Route path="/" element={<HomePage />} />
@@ -79,6 +83,8 @@ export default function App() {
           path="/browse-languages"
           element={<BrowseLanguagesPage />}
         />
+
+        <Route path="/download" element={isInstalledAppContext() ? <HomePage /> : <DownloadPage />} />
 
         <Route path="/person/:id" element={<PersonPage />} />
 
