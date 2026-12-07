@@ -61,7 +61,7 @@ function loadPlayerScript(src: string) {
   return pending
 }
 
-function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
+function LiveTvPlayer({ channel, onFallbackChange }: { channel: LiveChannel; onFallbackChange: (fallback: boolean) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const engineRef = useRef<any>(null)
   const [error, setError] = useState('')
@@ -83,7 +83,7 @@ function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
     let cancelled = false
     let hls: any = null
     let shaka: any = null
-    setLoading(true); setError(''); setQualities([]); setQuality('auto'); setProviderFallback(false)
+    setLoading(true); setError(''); setQualities([]); setQuality('auto'); setProviderFallback(false); onFallbackChange(false)
 
     const start = async () => {
       const endpoint = channel.catalog === 'v2' ? `v2/channels/${encodeURIComponent(channel.id)}` : `channels/${encodeURIComponent(channel.id)}`
@@ -94,7 +94,7 @@ function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
 
       if (channel.catalog === 'v1') {
         const source = Array.isArray(details.sources) ? details.sources.find((item: unknown) => typeof item === 'string' && item) : null
-        if (!source) { setProviderFallback(true); setLoading(false); return }
+        if (!source) { setProviderFallback(true); onFallbackChange(true); setLoading(false); return }
         await loadPlayerScript('https://cdn.jsdelivr.net/npm/shaka-player@5.3.3/dist/shaka-player.compiled.min.js')
         if (cancelled) return
         const api = (window as any).shaka
@@ -115,7 +115,7 @@ function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
         if (!cancelled) setQualities(Array.from(unique.values()))
       } else {
         const source = Array.isArray(details.servers) ? details.servers.find((item: any) => typeof item.playable === 'string' && item.playable)?.playable : null
-        if (!source) { setProviderFallback(true); setLoading(false); return }
+        if (!source) { setProviderFallback(true); onFallbackChange(true); setLoading(false); return }
         await loadPlayerScript('https://cdn.jsdelivr.net/npm/hls.js@1')
         if (cancelled) return
         const Hls = (window as any).Hls
@@ -142,6 +142,7 @@ function LiveTvPlayer({ channel }: { channel: LiveChannel }) {
         if (hls) hls.destroy()
         engineRef.current = null
         setProviderFallback(true)
+        onFallbackChange(true)
         setLoading(false)
       }
     })
@@ -228,6 +229,7 @@ export default function LiveTvPage() {
   const [activeCategory, setActiveCategory] = useState('All')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [reloadKey, setReloadKey] = useState(0)
+  const [providerFallback, setProviderFallback] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -294,9 +296,9 @@ export default function LiveTvPage() {
                   <h1>{selectedChannel.name}</h1>
                   <p>{selectedChannel.category} · {selectedChannel.catalog === 'v2' ? '24/7 channel' : 'Live channel'}</p>
                 </header>
-                <LiveTvPlayer key={`${selectedChannel.catalog}:${selectedChannel.id}`} channel={selectedChannel} />
-                <div className="live-tv-player-actions">
-                  <span><Radio size={14} /> Live stream · Use GO LIVE to return to the current broadcast</span>
+                <LiveTvPlayer key={`${selectedChannel.catalog}:${selectedChannel.id}`} channel={selectedChannel} onFallbackChange={setProviderFallback} />
+                <div className={`live-tv-player-actions ${providerFallback ? 'has-fallback-tip' : ''}`}>
+                  <span><Radio size={14} /> {providerFallback ? 'Player controls auto-hide: tap the video on phone or move your mouse over it. Use the server button to try another feed.' : 'Live stream · Use GO LIVE to return to the current broadcast'}</span>
                 </div>
               </>
             ) : (
