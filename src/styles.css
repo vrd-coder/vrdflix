@@ -3970,6 +3970,17 @@ body {
   gap: 1.1rem;
 }
 
+.recommendation-group + .recommendation-group {
+  margin-top: 1.75rem;
+}
+
+.recommendation-group > h3 {
+  color: var(--fg2);
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.85rem;
+}
+
 .similar-card {
   border: 0;
   background: transparent;
