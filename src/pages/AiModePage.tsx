@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEven
 import { MessageSquare, PanelLeft, Plus, Send, Sparkles, X } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import InfoModal from '../components/InfoModal'
-import { getFullDetails, getGenreCatalog, getHomeCatalog, searchTmdb, type TmdbItem } from '../lib/tmdb'
+import { getCountryCatalog, getFullDetails, getGenreCatalog, getHomeCatalog, searchTmdb, type TmdbItem } from '../lib/tmdb'
 import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
 
 type AiMessage = { id: string; role: 'user' | 'assistant'; text: string; recommendations?: TmdbItem[]; recommendationNotes?: string[] }
@@ -45,9 +45,14 @@ function isNameQuestion(prompt: string) {
   return /\b(?:what(?:'s| is) your name|who are you)\b/i.test(prompt.trim())
 }
 
+function isWhereFollowup(prompt: string) {
+  return /^(?:where|where are they|where are the movies|where are the shows)[?!.,\s]*$/i.test(prompt.trim())
+}
+
 async function findRecommendations(prompt: string) {
   const lower = prompt.toLowerCase()
   const safePicks = (items: TmdbItem[]) => items.filter(item => item.rating !== 'R')
+  const askedForRecommendations = /recommend|suggest|pick|surprise|anything|movie|film|series|show/i.test(lower)
   if (isGreeting(prompt)) {
     return {
       items: [],
@@ -69,6 +74,22 @@ async function findRecommendations(prompt: string) {
     }
   }
 
+  const indianContent = /\b(bollywood|indian|hindi)\b/i.test(lower)
+  if (indianContent) {
+    const wantsSeries = /\b(series|show|shows|tv)\b/.test(lower)
+    const genre = genreMatches.find(match => match.terms.some(term => lower.includes(term)))
+    const type = wantsSeries ? 'tv' : 'movie'
+    const genreId = genre ? (wantsSeries ? genre.tvId || genre.id : genre.id) : undefined
+    const items = safePicks(await getCountryCatalog('IN', type, 2, 'hi', genreId)).slice(0, 4)
+    return {
+      items,
+      text: items.length
+        ? `Here are four ${genre ? `${genre.name} ` : ''}Hindi ${wantsSeries ? 'series' : 'movies'} to check out. Open a poster to see more.`
+        : 'I could not find matching Hindi titles in the catalog just now. Try again in a moment.',
+      notes: items.map(item => item.overview || 'A popular Hindi-language pick from the catalog.'),
+    }
+  }
+
   const genre = genreMatches.find(match => match.terms.some(term => lower.includes(term)))
   if (genre) {
     const wantsSeries = /\b(series|show|shows|tv)\b/.test(lower)
@@ -87,7 +108,7 @@ async function findRecommendations(prompt: string) {
     return { items: directMatches.slice(0, 4), text: 'I found these catalog matches. Open any title for details and watch options.' }
   }
 
-  if (/recommend|suggest|pick|surprise|anything|movie|film|series|show/i.test(lower)) {
+  if (askedForRecommendations) {
     const catalog = await getHomeCatalog()
     return { items: safePicks(catalog.trending).slice(0, 4), text: 'Here are a few trending picks to get you started. Tell me a genre, mood, or title you liked to narrow them down.' }
   }
@@ -127,10 +148,14 @@ async function askFreeModel(prompt: string, history: AiMessage[]) {
     return item ? { item, note: typeof pick?.reason === 'string' ? pick.reason.trim() : '' } : null
   }))
 
+  const resolved = matches.filter((match): match is { item: TmdbItem; note: string } => Boolean(match))
+  const expectsRecommendations = /recommend|suggest|pick|surprise|movie|film|series|show|horror|action|comedy|thriller|bollywood|indian|hindi/i.test(prompt)
+  if (expectsRecommendations && resolved.length === 0) return findRecommendations(prompt)
+
   return {
-    text: typeof parsed.reply === 'string' && parsed.reply.trim() ? parsed.reply.trim() : 'Here are some picks from the catalog.',
-    items: matches.filter((match): match is { item: TmdbItem; note: string } => Boolean(match)).map(match => match.item),
-    notes: matches.filter((match): match is { item: TmdbItem; note: string } => Boolean(match)).map(match => match.note || match.item.overview || ''),
+    text: typeof parsed.reply === 'string' && parsed.reply.trim() ? parsed.reply.trim() : 'I could not find a matching title in the catalog. Try another title or genre.',
+    items: resolved.map(match => match.item),
+    notes: resolved.map(match => match.note || match.item.overview || ''),
   }
 }
 
@@ -200,6 +225,16 @@ export default function AiModePage() {
         result = await findRecommendations(prompt)
       } else if (isNameQuestion(prompt)) {
         result = { items: [], text: "I'm VRDFLIX, your cinema guide." }
+      } else if (isWhereFollowup(prompt)) {
+        const previousUserPrompt = activeChat?.messages.slice().reverse().find(message => message.role === 'user')?.text || ''
+        const previousAssistant = activeChat?.messages.slice().reverse().find(message => message.role === 'assistant')
+        const previousAskedForPicks = /recommend|suggest|pick|movie|film|series|show|horror|action|comedy|thriller|bollywood|indian|hindi/i.test(previousUserPrompt)
+        if (previousAskedForPicks && previousAssistant && !previousAssistant.recommendations?.length) {
+          result = await findRecommendations(previousUserPrompt)
+          if (result.items.length) result.text = `Sorry, those didn’t show up earlier. ${result.text}`
+        } else {
+          result = { items: [], text: 'The poster cards appear below the recommendation message. Scroll down in the chat to see them.' }
+        }
       } else {
         try {
           result = await askFreeModel(prompt, activeChat?.messages || [])
