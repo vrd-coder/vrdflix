@@ -4115,8 +4115,9 @@ body {
 
 .person-summary h1 {
   margin: 0.45rem 0 1rem;
-  font-size: clamp(2rem, 5vw, 4.3rem);
+  font-size: clamp(2rem, 4vw, 3.5rem);
   line-height: 1.05;
+  overflow-wrap: anywhere;
 }
 
 .person-facts {
@@ -4141,9 +4142,33 @@ body {
 
 .person-biography {
   max-width: 78ch;
+  margin: 0;
   color: #c3c3cc;
   line-height: 1.75;
   white-space: pre-line;
+}
+
+.person-biography.is-collapsed {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.person-biography-toggle {
+  margin-top: 0.45rem;
+  padding: 0;
+  border: 0;
+  color: #ff525c;
+  background: none;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.person-biography-toggle:hover {
+  color: #fff;
 }
 
 .person-filmography {
