@@ -60,7 +60,7 @@ export default function PlayerSidebar({
   ...(isAnime ? ['MEGAPLAY'] : []),
 
   'VRDFLIX 1',
-  'FAST',
+  'VRDFLIX 2',
 
   'VRDFLIX 3',
   'MAIN 2',
