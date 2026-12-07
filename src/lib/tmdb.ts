@@ -96,6 +96,18 @@ export interface TvDetails extends TmdbItem {
   seasons: { season: number; name: string; episodes: number }[]
 }
 
+export interface TmdbPerson {
+  id: number
+  name: string
+  profile: string
+  birthday?: string
+  deathday?: string
+  birthplace?: string
+  biography: string
+  knownFor?: string
+  credits: (TmdbItem & { character: string })[]
+}
+
 export interface TmdbEpisode {
   id: number
   episode: number
@@ -562,6 +574,42 @@ export async function getSeasonDetails(id: number, season: number): Promise<Tmdb
     runtime: e.runtime,
     still: IMG(e.still_path, 'w300'),
   }))
+}
+
+export async function getPersonDetails(id: number): Promise<TmdbPerson> {
+  const person = await tmdb(`/person/${id}?append_to_response=movie_credits,tv_credits`)
+  const credits = [
+    ...(person.movie_credits?.cast || []).map((credit: any) => ({ credit, mediaType: 'movie' as const })),
+    ...(person.tv_credits?.cast || []).map((credit: any) => ({ credit, mediaType: 'tv' as const })),
+  ]
+  const seen = new Set<string>()
+  const filmography = credits
+    .filter(({ credit }: any) => credit.poster_path)
+    .filter(({ credit, mediaType }: any) => {
+      const key = `${mediaType}-${credit.id}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    .map(({ credit, mediaType }: any) => ({
+      ...mapItem({ ...credit, media_type: mediaType }, mediaType),
+      character: credit.character || '',
+    }))
+    .sort((a: TmdbItem & { character: string }, b: TmdbItem & { character: string }) =>
+      b.year - a.year || Number(b.meta.replace(/[^\d.]/g, '') || 0) - Number(a.meta.replace(/[^\d.]/g, '') || 0)
+    )
+
+  return {
+    id: person.id,
+    name: person.name || 'Unknown actor',
+    profile: IMG(person.profile_path, 'w500'),
+    birthday: person.birthday || undefined,
+    deathday: person.deathday || undefined,
+    birthplace: person.place_of_birth || undefined,
+    biography: person.biography || '',
+    knownFor: person.known_for_department || undefined,
+    credits: filmography,
+  }
 }
 
 export async function getTrailerKey(id: number, type: 'movie' | 'tv'): Promise<string> {
