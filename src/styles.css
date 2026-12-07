@@ -107,6 +107,25 @@ body {
   line-height: 1.8;
 }
 
+.support-hero a,
+.support-notice a {
+  color: #ff6974;
+  text-decoration-color: rgba(255,105,116,0.5);
+  text-underline-offset: 3px;
+}
+
+.support-hero a:hover,
+.support-notice a:hover {
+  color: #fff;
+}
+
+.privacy-effective-date {
+  margin: -0.3rem 0 0.6rem;
+  color: #ff9ba2 !important;
+  font-size: 0.86rem !important;
+  font-weight: 700;
+}
+
 .support-hero.pricing-hero p {
   margin-inline: auto;
 }
