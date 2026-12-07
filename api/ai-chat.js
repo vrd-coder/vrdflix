@@ -21,7 +21,7 @@ async function callOpenRouter(apiKey, messages) {
         ...messages.map(message => ({ role: message.role === 'model' ? 'assistant' : 'user', content: message.parts[0].text })),
       ],
       response_format: { type: 'json_object' },
-      max_tokens: 420,
+      max_tokens: 700,
       temperature: 0.65,
     }),
     signal: AbortSignal.timeout(18000),
@@ -62,7 +62,7 @@ export default async function handler(req, res) {
       const requestBody = JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
         contents: messages,
-        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 500, temperature: 0.65 },
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 700, temperature: 0.65 },
       })
 
       const response = await fetch(GEMINI_URL, {

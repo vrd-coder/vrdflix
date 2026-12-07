@@ -159,7 +159,27 @@ async function askFreeModel(prompt: string, history: AiMessage[]) {
 
   const result = await response.json()
   const raw = String(result.reply || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
-  const parsed = JSON.parse(raw)
+  let parsed: { reply?: unknown; picks?: unknown }
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    // Providers can occasionally truncate otherwise valid JSON. Keep the chat
+    // useful by falling back to catalog-backed picks instead of exposing a
+    // JSON.parse error to the viewer.
+    const expectsRecommendations = /recommend|suggest|pick|surprise|movie|film|series|show|horror|action|comedy|thriller|bollywood|indian|hindi/i.test(prompt)
+    if (expectsRecommendations) return findRecommendations(prompt)
+
+    const replyMatch = raw.match(/"reply"\s*:\s*"((?:\\.|[^"\\])*)/)
+    if (replyMatch?.[1]) {
+      let recoveredReply = replyMatch[1]
+      try { recoveredReply = JSON.parse(`"${recoveredReply}"`) } catch {
+        recoveredReply = recoveredReply.replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\t/g, '\t').replace(/\\"/g, '"').replace(/\\\\/g, '\\')
+      }
+      if (recoveredReply.trim()) return { text: recoveredReply.trim(), items: [] }
+    }
+
+    return { text: 'I had trouble formatting that reply. Try asking me again.', items: [] }
+  }
   const picks = Array.isArray(parsed.picks) ? parsed.picks.slice(0, 4) : []
   const matches = await Promise.all(picks.map(async (pick: any) => {
     const title = typeof pick?.title === 'string' ? pick.title.trim() : ''
