@@ -40,6 +40,12 @@ function makeId() {
 async function findRecommendations(prompt: string) {
   const lower = prompt.toLowerCase()
   const safePicks = (items: TmdbItem[]) => items.filter(item => item.rating !== 'R')
+  if (/^(hi|hello|hey|heya|hiya|yo|good morning|good afternoon|good evening)(?: there)?[!. ,]*$/i.test(prompt.trim())) {
+    return {
+      items: [],
+      text: 'Hey! I’m here. We can chat about movies and series, or I can help you find something to watch. What are you in the mood for?',
+    }
+  }
   const similarMatch = prompt.match(/(?:similar to|like|because i liked)\s+(.+?)(?:[?.!,]|$)/i)
   const titleToMatch = similarMatch?.[1]?.trim()
   if (titleToMatch) {
@@ -90,7 +96,10 @@ async function askFreeModel(prompt: string, history: AiMessage[]) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ messages }),
   })
-  if (!response.ok) throw new Error('Free AI is unavailable.')
+  if (!response.ok) {
+    const failure = await response.json().catch(() => ({}))
+    throw new Error(typeof failure.error === 'string' ? failure.error : 'Free AI is unavailable.')
+  }
 
   const result = await response.json()
   const raw = String(result.reply || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
@@ -173,10 +182,23 @@ export default function AiModePage() {
 
     try {
       let result
-      try {
-        result = await askFreeModel(prompt, activeChat?.messages || [])
-      } catch {
+      if (/^(hi|hello|hey|heya|hiya|yo|good morning|good afternoon|good evening)(?: there)?[!. ,]*$/i.test(prompt.trim())) {
         result = await findRecommendations(prompt)
+      } else {
+        try {
+          result = await askFreeModel(prompt, activeChat?.messages || [])
+        } catch (error) {
+          const message = error instanceof Error ? error.message : ''
+          if (/not configured/i.test(message)) {
+            result = {
+              items: [],
+              text: 'AI chat isn’t connected yet, so I can’t have a full conversation right now. To turn it on, add your Gemini API key as GEMINI_API_KEY in Vercel → Project Settings → Environment Variables, then redeploy. Please keep the key private and don’t paste it into chat.',
+            }
+          } else {
+          result = await findRecommendations(prompt)
+            result = { ...result, text: `AI chat is temporarily unavailable. ${result.text}` }
+          }
+        }
       }
       const assistantMessage: AiMessage = { id: makeId(), role: 'assistant', text: result.text, recommendations: result.items }
       setChats(current => current.map(chat => chat.id === chatId
