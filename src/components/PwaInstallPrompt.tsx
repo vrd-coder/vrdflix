@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 const DISMISS_KEY = 'vrdflix:app-prompt-dismissed-at'
 const DISMISS_FOR_MS = 14 * 24 * 60 * 60 * 1000
-const APK_DOWNLOAD_URL = 'https://github.com/vrd-coder/vrdflix/releases/latest/download/VRDFLIX.apk'
+const APK_DOWNLOAD_URL = 'https://github.com/vrd-coder/vrdflix/releases/download/v2.0.0/VRDFLIX.apk'
 
 type PromptPlatform = 'android' | 'ios'
 
