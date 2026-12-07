@@ -453,7 +453,13 @@ const handleToggleList =
                 <h2>Actors</h2>
                 <div className="actor-grid">
                   {item.castPeople.map((actor: any) => (
-                    <div key={`${actor.id}-${actor.character}`} className="actor-card">
+                    <button
+                      key={`${actor.id}-${actor.character}`}
+                      type="button"
+                      onClick={() => navigate(`/person/${actor.id}`)}
+                      className="actor-card"
+                      aria-label={`View ${actor.name}'s filmography`}
+                    >
                       {actor.photo ? (
                         <img src={actor.photo} alt={actor.name} />
                       ) : (
@@ -463,7 +469,7 @@ const handleToggleList =
                         <h3>{actor.name}</h3>
                         {actor.character && <p>{actor.character}</p>}
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </section>
@@ -473,13 +479,13 @@ const handleToggleList =
               <section ref={similarRef} className="info-section you-may-like" id="you-may-like-section">
                 <h2>You may like</h2>
                 {!!item.universe?.length && (
-                  <div className="recommendation-group">
+                  <div className="recommendation-group recommendation-group-universe">
                     <h3>More from the same universe</h3>
                     {renderSimilarCards(item.universe)}
                   </div>
                 )}
                 {!!item.recommended?.length && (
-                  <div className="recommendation-group">
+                  <div className="recommendation-group recommendation-group-similar">
                     <h3>{item.universe?.length ? 'Because you liked this' : 'Similar stories and genres'}</h3>
                     {renderSimilarCards(item.recommended)}
                   </div>
