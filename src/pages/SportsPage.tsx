@@ -123,6 +123,7 @@ export default function SportsPage() {
   const [pipNotice, setPipNotice] = useState('')
   const [pipWindow, setPipWindow] = useState<Window | null>(null)
   const pipWindowRef = useRef<Window | null>(null)
+  const playerSectionRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     const routeUri = getRouteUriName(location.pathname)
@@ -170,6 +171,14 @@ export default function SportsPage() {
   }, [selectedStream?.stream.id, selectedStream?.stream.poster])
 
   useEffect(() => () => pipWindowRef.current?.close(), [])
+  useEffect(() => {
+    if (!selectedStream || multiview) return
+    const frame = window.requestAnimationFrame(() => {
+      playerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [selectedStream?.stream.id, selectedStream?.source.id, multiview])
+
   useEffect(() => {
     if (!selectedStream) {
       pipWindowRef.current?.close()
@@ -405,7 +414,7 @@ export default function SportsPage() {
         )}
 
         {!multiview && selectedStream && (
-          <section className="sports-player" aria-label={`Watching ${selectedStream.stream.name}`}>
+          <section ref={playerSectionRef} className="sports-player" aria-label={`Watching ${selectedStream.stream.name}`}>
             <div className="sports-player-heading">
               <div><span>NOW PLAYING</span><strong>{selectedStream.stream.name}</strong></div>
               <div className="sports-player-actions">
