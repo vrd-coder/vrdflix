@@ -71,6 +71,7 @@ export default function WatchMoviePage() {
     if (savedServer === 'PEACH' || savedServer === 'VIDMARIO') return 'VRDFLIX 1'
     if (savedServer === 'MAIN 1') return 'VRDFLIX 3'
     if (savedServer === 'MAIN 5') return 'VRDFLIX 5'
+    if (savedServer === 'FAST') return 'VRDFLIX 2'
     return savedServer || 'VRDFLIX 1'
   })
 
@@ -84,8 +85,8 @@ export default function WatchMoviePage() {
   'VRDFLIX 3':
     `https://embed.vidrift.net/embed/movie/${id}?brand=VRDFLIX%203&brandColor=E50914`,
 
-  'FAST':
-    `https://vidfast.pro/movie/${id}?autoPlay=true&theme=E50914`,
+  'VRDFLIX 2':
+    `https://www.vidstuck.cc/embed/movie/${id}?branding=VRDFLIX%202&color=E50914`,
 
   'MAIN 2':
     `https://vidsrc.wtf/1/movie/${id}?color=E50914`,
