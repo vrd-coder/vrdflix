@@ -3836,12 +3836,54 @@ body {
   border-radius: 12px;
   padding: 0.75rem;
   display: grid;
-  grid-template-columns: 160px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 1rem;
   align-items: center;
   text-align: left;
-  cursor: pointer;
   transition: border-color 0.18s, background 0.18s, transform 0.18s;
+}
+
+.episode-play-button {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.episode-download-btn {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0 0.85rem;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 9px;
+  color: var(--fg);
+  background: #11151b;
+  font: inherit;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s, color 0.18s;
+}
+
+.episode-download-btn:hover {
+  border-color: var(--red);
+  color: #fff;
+  background: rgba(229,9,20,0.18);
+}
+
+.episode-download-btn svg {
+  color: var(--red);
 }
 
 .episode-card:hover {
@@ -4342,7 +4384,12 @@ body {
   }
 
   .episode-card {
+    gap: 0.6rem;
+  }
+
+  .episode-play-button {
     grid-template-columns: 132px minmax(0, 1fr);
+    gap: 0.75rem;
   }
 
   .episode-thumb {
@@ -4554,9 +4601,25 @@ body {
 
   .episode-card {
     min-height: 88px;
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem;
     padding: 0.6rem;
+  }
+
+  .episode-play-button {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 0.55rem;
+  }
+
+  .episode-download-btn {
+    width: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0;
+  }
+
+  .episode-download-btn span {
+    display: none;
   }
 
   .episode-thumb {
