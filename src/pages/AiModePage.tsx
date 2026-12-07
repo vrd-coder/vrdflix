@@ -5,7 +5,7 @@ import InfoModal from '../components/InfoModal'
 import { getFullDetails, getGenreCatalog, getHomeCatalog, searchTmdb, type TmdbItem } from '../lib/tmdb'
 import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
 
-type AiMessage = { id: string; role: 'user' | 'assistant'; text: string; recommendations?: TmdbItem[] }
+type AiMessage = { id: string; role: 'user' | 'assistant'; text: string; recommendations?: TmdbItem[]; recommendationNotes?: string[] }
 type AiChat = { id: string; title: string; updatedAt: number; messages: AiMessage[] }
 const STORAGE_KEY = 'vrdflix_ai_chats'
 
@@ -43,7 +43,7 @@ async function findRecommendations(prompt: string) {
   if (/^(hi|hello|hey|heya|hiya|yo|good morning|good afternoon|good evening)(?: there)?[!. ,]*$/i.test(prompt.trim())) {
     return {
       items: [],
-      text: 'Hey! I’m here. We can chat about movies and series, or I can help you find something to watch. What are you in the mood for?',
+      text: "Hey there! I'm your VRDFLIX cinema guide.\n\nWhether you're looking for a personalized recommendation, want to know what a movie or series is about, or need help deciding what to watch tonight, I'm here to help.\n\nWhat kind of vibe or genre are you in the mood for right now?",
     }
   }
   const similarMatch = prompt.match(/(?:similar to|like|because i liked)\s+(.+?)(?:[?.!,]|$)/i)
@@ -65,8 +65,9 @@ async function findRecommendations(prompt: string) {
     return {
       items: items.slice(0, 4),
       text: items.length
-        ? `Here are a few popular ${genre.name} ${wantsSeries ? 'series' : 'movies'} to match that mood.`
+        ? `Here are a few ${genre.name} ${wantsSeries ? 'series' : 'movies'} across different styles to match that mood. Pick one of the posters below to open its details. What kind of ${genre.name} do you like most?`
         : 'I could not load that catalog right now. Try again in a moment.',
+      notes: items.slice(0, 4).map(item => item.overview || `A popular ${genre.name} ${wantsSeries ? 'series' : 'movie'} to add to your watchlist.`),
     }
   }
 
@@ -111,12 +112,14 @@ async function askFreeModel(prompt: string, history: AiMessage[]) {
     if (!title) return null
     const items = await searchTmdb(title)
     const safeItems = items.filter(item => item.rating !== 'R' && item.mediaType === mediaType)
-    return safeItems.find(item => item.title.toLowerCase() === title.toLowerCase()) || safeItems[0] || null
+    const item = safeItems.find(item => item.title.toLowerCase() === title.toLowerCase()) || safeItems[0] || null
+    return item ? { item, note: typeof pick?.reason === 'string' ? pick.reason.trim() : '' } : null
   }))
 
   return {
     text: typeof parsed.reply === 'string' && parsed.reply.trim() ? parsed.reply.trim() : 'Here are some picks from the catalog.',
-    items: matches.filter((item): item is TmdbItem => Boolean(item)),
+    items: matches.filter((match): match is { item: TmdbItem; note: string } => Boolean(match)).map(match => match.item),
+    notes: matches.filter((match): match is { item: TmdbItem; note: string } => Boolean(match)).map(match => match.note || match.item.overview || ''),
   }
 }
 
@@ -200,7 +203,7 @@ export default function AiModePage() {
           }
         }
       }
-      const assistantMessage: AiMessage = { id: makeId(), role: 'assistant', text: result.text, recommendations: result.items }
+      const assistantMessage: AiMessage = { id: makeId(), role: 'assistant', text: result.text, recommendations: result.items, recommendationNotes: result.notes }
       setChats(current => current.map(chat => chat.id === chatId
         ? { ...chat, updatedAt: Date.now(), messages: [...chat.messages, assistantMessage] }
         : chat))
@@ -266,7 +269,14 @@ export default function AiModePage() {
               <article className={`ai-message ${message.role}`} key={message.id}>
                 {message.role === 'assistant' && <span className="ai-message-mark"><Sparkles size={15} /></span>}
                 <div className="ai-message-content">
-                  <p>{message.text}</p>
+                  <p className="ai-message-text">{message.text}</p>
+                  {message.recommendations?.length ? (
+                    <ul className="ai-pick-explanations">
+                      {message.recommendations.map((item, index) => (
+                        <li key={`${item.mediaType}-${item.id}-note`}><strong>{item.title}</strong>{message.recommendationNotes?.[index] ? ` — ${message.recommendationNotes[index]}` : ''}</li>
+                      ))}
+                    </ul>
+                  ) : null}
                   {message.recommendations?.length ? (
                     <div className="ai-recommendation-row">
                       {message.recommendations.map(item => (
