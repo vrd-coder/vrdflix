@@ -717,6 +717,21 @@ export async function getGenreCatalog(genreId: number, type: 'movie' | 'tv', pag
   return results.flatMap(r => r.results.filter((x: any) => x.poster_path).map((x: any) => mapItem(x, type)))
 }
 
+export async function getCountryCatalog(countryCode: string, type: 'movie' | 'tv', pages = 2, languageCode?: string, genreId?: number): Promise<TmdbItem[]> {
+  const params = [
+    `with_origin_country=${encodeURIComponent(countryCode)}`,
+    languageCode ? `with_original_language=${encodeURIComponent(languageCode)}` : '',
+    genreId ? `with_genres=${genreId}` : '',
+    'sort_by=popularity.desc',
+    'vote_count.gte=10',
+    'include_adult=false',
+  ].filter(Boolean).join('&')
+  const results = await Promise.all(
+    Array.from({ length: pages }, (_, i) => tmdb(`/discover/${type}?${params}&page=${i + 1}`))
+  )
+  return results.flatMap(r => r.results.filter((x: any) => x.poster_path).map((x: any) => mapItem(x, type)))
+}
+
 const LANGUAGE_CODES: Record<string, string> = {
   English: 'en',
   Spanish: 'es',
