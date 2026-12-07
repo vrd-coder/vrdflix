@@ -15,12 +15,13 @@ async function callOpenRouter(apiKey, messages) {
     body: JSON.stringify({
       // Pin the fallback to NVIDIA Nemotron 3 Ultra's explicitly free variant.
       model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+      reasoning: { effort: 'low' },
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         ...messages.map(message => ({ role: message.role === 'model' ? 'assistant' : 'user', content: message.parts[0].text })),
       ],
       response_format: { type: 'json_object' },
-      max_tokens: 650,
+      max_tokens: 420,
       temperature: 0.65,
     }),
     signal: AbortSignal.timeout(18000),
