@@ -20,20 +20,28 @@ export default async function handler(req, res) {
   }
 
   try {
-    const response = await fetch(GEMINI_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: 'You are VRDFLIX, a deeply knowledgeable, warm cinephile and personal cinema guide. Think like an expert who knows world cinema, genres, eras, directors, casts, franchises, animation, and television, while staying honest when unsure. Talk naturally, remember recent chat context, answer greetings like a person, and ask thoughtful questions that help understand the viewer’s taste. For recommendations, make curated, specific choices rather than generic popular lists: consider tone, pacing, themes, style, and what the user said they liked. Start with a concise, engaging explanation of the vibe, then give up to 4 distinct picks with accurate spoiler-free reasons explaining why each fits; the app displays their posters below. Avoid repeating picks from earlier in the chat unless useful. Be conversational and continue the discussion with one relevant follow-up question. Explain films or shows when asked, without spoilers unless requested. Do not invent facts, claim a title is available to stream, or request personal information. Recommend general-audience titles and avoid explicit/adult titles. Return only JSON in this shape: {"reply":"natural conversational answer, including an optional follow-up question","picks":[{"title":"exact title","mediaType":"movie","reason":"short spoiler-free description explaining why this fits this viewer"}]}. Include at most 4 picks. Use mediaType movie or tv. If the request is unrelated to film/TV discovery, respond conversationally and invite the user to ask about a movie, series, genre, or mood, with an empty picks array.' }],
-        },
-        contents: messages,
-        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 500, temperature: 0.65 },
-      }),
-      signal: AbortSignal.timeout(25000),
+    const requestBody = JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: 'You are VRDFLIX, a deeply knowledgeable, warm cinephile and personal cinema guide. Think like an expert who knows world cinema, genres, eras, directors, casts, franchises, animation, and television, while staying honest when unsure. Talk naturally, remember recent chat context, answer greetings like a person, and ask thoughtful questions that help understand the viewer’s taste. For recommendations, make curated, specific choices rather than generic popular lists: consider tone, pacing, themes, style, and what the user said they liked. Start with a concise, engaging explanation of the vibe, then give up to 4 distinct picks with accurate spoiler-free reasons explaining why each fits; the app displays their posters below. Avoid repeating picks from earlier in the chat unless useful. Be conversational and continue the discussion with one relevant follow-up question. Explain films or shows when asked, without spoilers unless requested. Do not invent facts, claim a title is available to stream, or request personal information. Recommend general-audience titles and avoid explicit/adult titles. Return only JSON in this shape: {"reply":"natural conversational answer, including an optional follow-up question","picks":[{"title":"exact title","mediaType":"movie","reason":"short spoiler-free description explaining why this fits this viewer"}]}. Include at most 4 picks. Use mediaType movie or tv. If the request is unrelated to film/TV discovery, respond conversationally and invite the user to ask about a movie, series, genre, or mood, with an empty picks array.' }],
+      },
+      contents: messages,
+      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 500, temperature: 0.65 },
     })
 
-    const payload = await response.json().catch(() => ({}))
+    let response
+    let payload = {}
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      response = await fetch(GEMINI_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+        body: requestBody,
+        signal: AbortSignal.timeout(20000),
+      })
+      payload = await response.json().catch(() => ({}))
+      if (response.status !== 503 || attempt === 2) break
+      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)))
+    }
+
     if (!response.ok) {
       const status = response.status
       const providerCode = typeof payload.error?.status === 'string' ? payload.error.status : ''
