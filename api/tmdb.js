@@ -6,7 +6,11 @@ export default async function handler(
     req.query.path
 
   const apiKey =
-    process.env.VITE_TMDB_KEY
+    process.env.TMDB_API_KEY
+
+  if (!apiKey) {
+    return res.status(500).json({ error: 'TMDB_API_KEY is not configured on the server.' })
+  }
 
   try {
     const response =

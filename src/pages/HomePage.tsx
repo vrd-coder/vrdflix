@@ -93,13 +93,13 @@ releases.forEach(item => {
       <div style={{ fontSize: '3rem' }}>⚠️</div>
       <h2>Could not load content</h2>
       <p style={{ color: 'var(--fg2)', maxWidth: 400 }}>{error}</p>
-      {error.includes('VITE_TMDB_KEY') && (
+      {(error.includes('TMDB_API_KEY') || error.includes('VITE_TMDB_KEY')) && (
         <div style={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 10, padding: '1rem 1.5rem', textAlign: 'left', maxWidth: 480 }}>
           <p style={{ fontWeight: 700, marginBottom: 8 }}>Setup required:</p>
           <p style={{ color: 'var(--fg2)', fontSize: '0.85rem', lineHeight: 1.6 }}>
             1. Get a free API key from <a href="https://www.themoviedb.org/settings/api" target="_blank" style={{ color: 'var(--red)' }}>themoviedb.org</a><br />
-            2. Create a <code style={{ color: '#fbbf24' }}>.env</code> file: <code style={{ color: '#4ade80' }}>VITE_TMDB_KEY=your_key</code><br />
-            3. On Vercel: Project → Settings → Environment Variables
+            2. For local development, add <code style={{ color: '#fbbf24' }}>VITE_TMDB_KEY</code> to your local <code>.env</code> file.<br />
+            3. On Vercel, add the key as the server-only <code style={{ color: '#4ade80' }}>TMDB_API_KEY</code> environment variable.
           </p>
         </div>
       )}

@@ -97,7 +97,7 @@ function istParts(date = new Date()) {
 }
 
 async function getTmdbReleases(day) {
-  const apiKey = process.env.VITE_TMDB_KEY
+  const apiKey = process.env.TMDB_API_KEY
   if (!apiKey) throw new Error('TMDB key is not configured on the server.')
   const releases = new Map()
   for (const media of ['movie', 'tv']) {
