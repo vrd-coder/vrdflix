@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.use_as_origin"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.vrdflix.app",
+      "sha256_cert_fingerprints": [
+        "B8:40:5C:67:CB:94:B1:F8:C5:87:98:98:0F:A2:BE:83:A8:B0:1C:F1:32:43:21:50:E1:69:99:29:A4:07:D6:9C"
+      ]
+    }
+  }
+]
