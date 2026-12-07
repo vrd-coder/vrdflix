@@ -298,7 +298,7 @@ export default function LiveTvPage() {
                 </header>
                 <LiveTvPlayer key={`${selectedChannel.catalog}:${selectedChannel.id}`} channel={selectedChannel} onFallbackChange={setProviderFallback} />
                 <div className={`live-tv-player-actions ${providerFallback ? 'has-fallback-tip' : ''}`}>
-                  <span><Radio size={14} /> {providerFallback ? 'Player controls auto-hide: tap the video on phone or move your mouse over it. Use the server button to try another feed.' : 'Live stream · Use GO LIVE to return to the current broadcast'}</span>
+                  <span><Radio size={14} /> {providerFallback ? 'Player controls hide when idle. Click the video once on desktop (it may pause playback) or tap it on phone. Press Play to resume; use Server to try another feed.' : 'Live stream · Use GO LIVE to return to the current broadcast'}</span>
                 </div>
               </>
             ) : (
