@@ -265,6 +265,35 @@ const handleToggleList =
     navigate(similar.mediaType === 'movie' ? `/watch/movie/${similar.id}` : `/watch/tv/${similar.id}/1/1`)
   }
 
+  const renderSimilarCards = (items: TmdbItem[]) => (
+    <div className="similar-grid">
+      {items.slice(0, 12).map((s: TmdbItem) => (
+        <button
+          key={`${s.mediaType}-${s.id}`}
+          onClick={() => handleSimilarClick(s)}
+          onMouseEnter={() => handleSimilarHover(s)}
+          onMouseLeave={() => setHoveredSimilarId(null)}
+          onTouchStart={() => handleSimilarHover(s)}
+          className="similar-card"
+        >
+          <div className="similar-media">
+            {hoveredSimilarId === s.id && similarTrailers[`${s.mediaType}-${s.id}`] ? (
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${similarTrailers[`${s.mediaType}-${s.id}`]}?autoplay=1&mute=1&start=5&controls=0&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=${similarTrailers[`${s.mediaType}-${s.id}`]}&iv_load_policy=3&disablekb=1&fs=0&vq=hd720`}
+                title={`${s.title} trailer preview`}
+                allow="autoplay; encrypted-media; picture-in-picture"
+              />
+            ) : (
+              <img src={s.backdrop || s.poster} alt={s.title} />
+            )}
+          </div>
+          <h3>{s.title}</h3>
+          <p><Star size={12} fill="currentColor" /> {cleanMeta(s.meta) || 'NR'} - {s.year || '----'} - {s.mediaType === 'movie' ? 'Movie' : 'TV'}</p>
+        </button>
+      ))}
+    </div>
+  )
+
   return (
     <div className="info-modal-shell" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div ref={scrollRef} className="info-modal fade-up">
@@ -352,7 +381,7 @@ const handleToggleList =
                     </button>
                   )}
 
-                  {item.similar?.length > 0 && (
+                  {(item.universe?.length > 0 || item.recommended?.length > 0) && (
                     <button
                       onClick={() => similarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                       className="info-pill-btn"
@@ -440,35 +469,21 @@ const handleToggleList =
               </section>
             )}
 
-            {item.similar?.length > 0 && (
+            {(item.universe?.length > 0 || item.recommended?.length > 0) && (
               <section ref={similarRef} className="info-section you-may-like" id="you-may-like-section">
                 <h2>You may like</h2>
-                <div className="similar-grid">
-                  {item.similar.slice(0, 12).map((s: TmdbItem) => (
-                    <button
-                      key={s.id}
-                      onClick={() => handleSimilarClick(s)}
-                      onMouseEnter={() => handleSimilarHover(s)}
-                      onMouseLeave={() => setHoveredSimilarId(null)}
-                      onTouchStart={() => handleSimilarHover(s)}
-                      className="similar-card"
-                    >
-                      <div className="similar-media">
-                        {hoveredSimilarId === s.id && similarTrailers[`${s.mediaType}-${s.id}`] ? (
-                          <iframe
-                            src={`https://www.youtube-nocookie.com/embed/${similarTrailers[`${s.mediaType}-${s.id}`]}?autoplay=1&mute=1&start=5&controls=0&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=${similarTrailers[`${s.mediaType}-${s.id}`]}&iv_load_policy=3&disablekb=1&fs=0&vq=hd720`}
-                            title={`${s.title} trailer preview`}
-                            allow="autoplay; encrypted-media; picture-in-picture"
-                          />
-                        ) : (
-                          <img src={s.backdrop || s.poster} alt={s.title} />
-                        )}
-                      </div>
-                      <h3>{s.title}</h3>
-                      <p><Star size={12} fill="currentColor" /> {cleanMeta(s.meta) || 'NR'} - {s.year || '----'} - {s.mediaType === 'movie' ? 'Movie' : 'TV'}</p>
-                    </button>
-                  ))}
-                </div>
+                {!!item.universe?.length && (
+                  <div className="recommendation-group">
+                    <h3>More from the same universe</h3>
+                    {renderSimilarCards(item.universe)}
+                  </div>
+                )}
+                {!!item.recommended?.length && (
+                  <div className="recommendation-group">
+                    <h3>{item.universe?.length ? 'Because you liked this' : 'Similar stories and genres'}</h3>
+                    {renderSimilarCards(item.recommended)}
+                  </div>
+                )}
               </section>
             )}
           </>
