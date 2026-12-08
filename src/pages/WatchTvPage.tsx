@@ -75,9 +75,9 @@ export default function WatchTvPage() {
 
   const tvServers = {
     'Scarlet':
-      `https://www.vidstuck.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}?branding=VRDFLIX&color=E50914`,
+      `https://nxsha.space/embed/tv/${id}/${currentSeason}/${currentEpisode}?server=VidHindi&lang=hi&color=netflix&brand=Scarlet`,
     'Aurora':
-      `https://nxsha.space/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=netflix&brand=Aurora`,
+      `https://www.vidstuck.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}?branding=Aurora&color=E50914`,
     'Titan':
       `https://player.vidmario.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?autoplay=true&primarycolor=E50914&iconcolor=ffffff&autonext=true`,
     'Orbit':
@@ -172,7 +172,7 @@ export default function WatchTvPage() {
     ) => {
       try {
         if (
-          (selectedServer === 'Aurora' && event.origin !== 'https://nxsha.space') ||
+          (selectedServer === 'Scarlet' && event.origin !== 'https://nxsha.space') ||
           (selectedServer === 'Orbit' && event.origin !== 'https://embed.vidrift.net') ||
           (selectedServer === 'Titan' && event.origin !== 'https://player.vidmario.net')
         ) return
