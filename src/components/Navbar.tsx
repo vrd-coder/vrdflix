@@ -4,8 +4,11 @@ import { Search, X, Bell, ChevronDown, LogOut, User, Bookmark, Settings, Menu, C
 import { searchTmdb, type TmdbItem } from '../lib/tmdb'
 import { getUser, clearUser, getNotifications, markAllRead, getUnreadCount } from '../lib/storage'
 import MobileMenu from './MobileMenu'
+import AuthModal from './AuthModal'
+import InfoModal from './InfoModal'
 import type { User as UserType, Notification } from '../lib/storage'
 import { isInstalledAppContext } from '../lib/appContext'
+import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
 
 // Logo component — uses image if available, fallback to text
 function Logo() {
@@ -56,17 +59,29 @@ export default function Navbar({ onAuthClick, onInfo, authVersion }: Props) {
   const [profileOpen, setProfileOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [internalAuthOpen, setInternalAuthOpen] = useState(false)
   const [user, setUser] = useState<UserType | null>(null)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [unread, setUnread] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
+  const { info: internalInfo, openInfo: openInternalInfo, closeInfo: closeInternalInfo } = useInfoModalRoute()
 
   useEffect(() => {
     setUser(getUser())
     setNotifications(getNotifications())
     setUnread(getUnreadCount())
   }, [authVersion])
+
+  useEffect(() => {
+    const syncAccountState = () => {
+      setUser(getUser())
+      setNotifications(getNotifications())
+      setUnread(getUnreadCount())
+    }
+    window.addEventListener('storage', syncAccountState)
+    return () => window.removeEventListener('storage', syncAccountState)
+  }, [])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)
@@ -112,13 +127,22 @@ useEffect(() => {
 }, [])
 
   useEffect(() => {
-    if (!query.trim()) { setResults([]); return }
-    const t = setTimeout(async () => {
-      setSearching(true)
-      try { setResults(await searchTmdb(query)) } catch { setResults([]) }
-      finally { setSearching(false) }
-    }, 200)
-    return () => clearTimeout(t)
+    const term = query.trim()
+    if (!term) { setResults([]); setSearching(false); return }
+    let active = true
+    setResults([])
+    setSearching(true)
+    const t = window.setTimeout(async () => {
+      try {
+        const matches = await searchTmdb(term)
+        if (active) setResults(matches)
+      } catch {
+        if (active) setResults([])
+      } finally {
+        if (active) setSearching(false)
+      }
+    }, 240)
+    return () => { active = false; window.clearTimeout(t) }
   }, [query])
 
   const closeSearch = () => { setSearchOpen(false); setQuery(''); setResults([]) }
@@ -145,6 +169,16 @@ const removeHistory = (term: string) => {
     JSON.stringify(updated)
   )
 }
+  const requestAuth = () => {
+    if (onAuthClick) onAuthClick()
+    else setInternalAuthOpen(true)
+  }
+
+  const showInfo = (item: TmdbItem) => {
+    if (onInfo) onInfo(item)
+    else openInternalInfo(item)
+  }
+
   const handleResult = (item: TmdbItem) => {
   const updated = [
     item.title,
@@ -166,18 +200,13 @@ const removeHistory = (term: string) => {
     return
   }
 
-  if (onInfo) onInfo(item)
-  else if (item.mediaType === 'movie') {
-    navigate(`/watch/movie/${item.id}`)
-  } else {
-    navigate(`/watch/tv/${item.id}/1/1`)
-  }
+  showInfo(item)
 }
 
   const handleLogout = () => { clearUser(); setUser(null); setProfileOpen(false); window.location.reload() }
 
   const openNotifs = () => {
-    if (!user) { onAuthClick?.(); return }
+    if (!user) { requestAuth(); return }
     setNotifOpen(v => !v)
     setProfileOpen(false)
     markAllRead()
@@ -185,7 +214,9 @@ const removeHistory = (term: string) => {
   }
 
   const openMyList = () => {
-    if (!user) { onAuthClick?.(); return }
+    if (!user) { requestAuth(); return }
+    setProfileOpen(false)
+    setNotifOpen(false)
     navigate('/my-list')
   }
 
@@ -307,7 +338,7 @@ const removeHistory = (term: string) => {
                   <ChevronDown size={14} color="var(--fg2)" style={{ transform: profileOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                 </button>
               ) : (
-                <button onClick={onAuthClick}
+                <button onClick={requestAuth}
                   style={{ background: 'var(--red)', color: 'white', border: 'none', borderRadius: 7, padding: '0.4rem 1rem', fontFamily: "'Outfit'", fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer', transition: 'background 0.15s' }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'var(--red2)')}
                   onMouseLeave={e => (e.currentTarget.style.background = 'var(--red)')}>
@@ -374,7 +405,8 @@ const removeHistory = (term: string) => {
             <form className="search-input-bar" onSubmit={handleSearchSubmit}>
               <Search size={20} />
               <input ref={inputRef} value={query} onChange={e => setQuery(e.target.value)}
-                placeholder="Search movies, shows, anime..." />
+                aria-label="Search movies, shows, and anime"
+                placeholder="Search movies, series, people..." />
               {query && (
                 <button type="button" className="search-icon-btn" onClick={() => setQuery('')} aria-label="Clear search">
                   <X size={17} />
@@ -450,10 +482,17 @@ const removeHistory = (term: string) => {
                 })}
               </section>
             )}
+            {!searching && query.trim() && results.length === 0 && (
+              <div className="search-status search-no-results">
+                No quick matches. Press Enter to see full search results.
+              </div>
+            )}
           </div>
         </div>
       )}
-      {mobileMenuOpen && <MobileMenu onClose={() => setMobileMenuOpen(false)} onAuthClick={() => { setMobileMenuOpen(false); onAuthClick?.() }} />}
+      {mobileMenuOpen && <MobileMenu onClose={() => setMobileMenuOpen(false)} onAuthClick={() => { setMobileMenuOpen(false); requestAuth() }} />}
+      {!onInfo && internalInfo && <InfoModal id={internalInfo.id} type={internalInfo.type} onClose={closeInternalInfo} />}
+      {!onAuthClick && internalAuthOpen && <AuthModal onClose={() => setInternalAuthOpen(false)} onSuccess={() => { setInternalAuthOpen(false); setUser(getUser()); setNotifications(getNotifications()); setUnread(getUnreadCount()) }} />}
     </>
   )
 }

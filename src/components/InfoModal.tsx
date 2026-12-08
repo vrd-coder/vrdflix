@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Check,
   ChevronDown,
@@ -67,6 +67,7 @@ export default function InfoModal({ id, type, onClose }: Props) {
   const [similarTrailers, setSimilarTrailers] = useState<Record<string, string>>({})
   const [trailerUnavailable, setTrailerUnavailable] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
   const scrollRef = useRef<HTMLDivElement>(null)
   const episodesRef = useRef<HTMLDivElement>(null)
   const similarRef = useRef<HTMLDivElement>(null)
@@ -303,8 +304,9 @@ const handleToggleList =
       handleSimilarHover(similar)
       return
     }
-    onClose()
-    navigate(similar.mediaType === 'movie' ? `/watch/movie/${similar.id}` : `/watch/tv/${similar.id}/1/1`)
+    const params = new URLSearchParams(location.search)
+    params.set('info', `${similar.mediaType}:${similar.id}`)
+    navigate({ pathname: location.pathname, search: `?${params.toString()}` })
   }
 
   const renderSimilarCards = (items: TmdbItem[]) => (
