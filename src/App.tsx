@@ -12,6 +12,7 @@ import BrowseLanguagesPage from './pages/BrowseLanguagesPage'
 import DownloadPage from './pages/DownloadPage'
 import PwaInstallPrompt from './components/PwaInstallPrompt'
 import BraveBrowserNotice from './components/BraveBrowserNotice'
+import DevToolsNotice from './components/DevToolsNotice'
 import { isInstalledAppContext } from './lib/appContext'
 import FaqPage from './pages/FaqPage'
 import PricingPage from './pages/PricingPage'
@@ -30,6 +31,7 @@ export default function App() {
     <BrowserRouter>
     <PwaInstallPrompt />
     <BraveBrowserNotice />
+    <DevToolsNotice />
 
       <Routes>
         <Route path="/" element={<HomePage />} />
