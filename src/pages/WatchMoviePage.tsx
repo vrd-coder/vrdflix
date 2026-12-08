@@ -77,7 +77,7 @@ export default function WatchMoviePage() {
 
   const movieServers = {
     'Scarlet':
-      `https://nxsha.space/embed/movie/${id}?server=VidHindi&lang=hi&color=netflix&brand=Scarlet`,
+      `https://nxsha.space/embed/movie/${id}?color=netflix&brand=Scarlet`,
     'Aurora':
       `https://www.vidstuck.cc/embed/movie/${id}?branding=Aurora&color=E50914`,
     'Titan':

@@ -75,7 +75,7 @@ export default function WatchTvPage() {
 
   const tvServers = {
     'Scarlet':
-      `https://nxsha.space/embed/tv/${id}/${currentSeason}/${currentEpisode}?server=VidHindi&lang=hi&color=netflix&brand=Scarlet`,
+      `https://nxsha.space/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=netflix&brand=Scarlet`,
     'Aurora':
       `https://www.vidstuck.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}?branding=Aurora&color=E50914`,
     'Titan':
