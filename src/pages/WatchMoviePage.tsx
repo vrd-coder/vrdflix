@@ -76,62 +76,36 @@ export default function WatchMoviePage() {
     Number(id)
 
   const movieServers = {
-  'VRDFLIX':
-    `https://www.vidstuck.cc/embed/movie/${id}?branding=VRDFLIX&color=E50914`,
-
-  'VRDFLIX 3':
-    `https://embed.vidrift.net/embed/movie/${id}?brand=VRDFLIX%203&brandColor=E50914`,
-
-  'VRDFLIX 2':
-    `https://player.vidmario.net/embed/movie/${id}?autoplay=true&primarycolor=E50914&iconcolor=ffffff`,
-
-  'VRDFLIX 4':
-    `https://vidsrc.wtf/1/movie/${id}?color=E50914`,
-
-  'VRDFLIX 5':
-    `https://vidup.to/movie/${id}?autoPlay=true&theme=E50914&hideServer=true`,
-
-  'VRDFLIX 6':
-    `https://vidlink.pro/movie/${id}?primaryColor=E50914&title=false&poster=false`,
-
-  'VRDFLIX 7':
-    `https://embedmaster.link/v2ayaano2q7odbq8rn/movie/${id}`,
-
-  'VRDFLIX 8':
-    `https://player.vidzee.wtf/embed/movie/${id}`,
-
-  'VRDFLIX 9':
-    `https://vidlux.xyz/embed/movie/${id}?color=E50914`,
-
-  'VRDFLIX 10':
-    `https://nhdapi.com/embed/movie/${id}?lang=Hindi&autoplay=true&primarycolor=E50914`,
-
-  'VRDFLIX 11':
-    `https://anyembed.com/embed/tmdb-movie-${id}?theme=red`,
-
-  'VRDFLIX 12':
-    `https://vidsrc.wtf/2/movie/${id}?color=E50914`,
-
-  'VRDFLIX 13':
-    `https://vidsrc.wtf/4/movie/${id}?color=E50914`,
-
-  'VRDFLIX 14':
-    `https://nxsha.space/embed/movie/${id}?color=netflix&brand=VRDFLIX%2014`,
-
-  'VRDFLIX 15':
-    `https://cinesrc.st/embed/movie/${id}?color=%23e50914`,
-
-  'VRDFLIX 16':
-    `https://embed.cinelite.xyz/movie/${id}?color=e50914&brand=VRDFLIX%2016`,
-
-  'VRDFLIX 17':
-    `https://embedo.cc/embed/movie/${id}?color=e50914&brand=VRDFLIX%2017`,
-
-  'VRDFLIX 18':
-    `https://vidnest.fun/movie/${id}`,
-
-  'VRDFLIX 19':
-    `https://f.rivo.st/embed/movie/${id}`
+    'Scarlet':
+      `https://www.vidstuck.cc/embed/movie/${id}?branding=VRDFLIX&color=E50914`,
+    'Aurora':
+      `https://nxsha.space/embed/movie/${id}?color=netflix&brand=Aurora`,
+    'Titan':
+      `https://player.vidmario.net/embed/movie/${id}?autoplay=true&primarycolor=E50914&iconcolor=ffffff`,
+    'Orbit':
+      `https://embed.vidrift.net/embed/movie/${id}?brand=Orbit&brandColor=E50914`,
+    'Phantom':
+      `https://vidsrc.wtf/1/movie/${id}?color=E50914`,
+    'Ember':
+      `https://vidup.to/movie/${id}?autoPlay=true&theme=E50914&hideServer=true`,
+    'Flux':
+      `https://vidlink.pro/movie/${id}?primaryColor=E50914&title=false&poster=false`,
+    'Eclipse':
+      `https://player.vidzee.wtf/embed/movie/${id}`,
+    'Mirage':
+      `https://vidlux.xyz/embed/movie/${id}?color=E50914`,
+    'Comet':
+      `https://vidsrc.wtf/2/movie/${id}?color=E50914`,
+    'Zenith':
+      `https://vidsrc.wtf/4/movie/${id}?color=E50914`,
+    'Velvet':
+      `https://cinesrc.st/embed/movie/${id}?color=%23e50914`,
+    'Onyx':
+      `https://embed.cinelite.xyz/movie/${id}?color=e50914&brand=Onyx`,
+    'Solstice':
+      `https://embedo.cc/embed/movie/${id}?color=e50914&brand=Solstice`,
+    'Nebula':
+      `https://vidnest.fun/movie/${id}`,
 }
 
   const embedUrl =
@@ -140,9 +114,9 @@ export default function WatchMoviePage() {
     ]
 
   const isVidsrcServer =
-    selectedServer === 'VRDFLIX 4' ||
-    selectedServer === 'VRDFLIX 12' ||
-    selectedServer === 'VRDFLIX 13'
+    selectedServer === 'Phantom' ||
+    selectedServer === 'Comet' ||
+    selectedServer === 'Zenith'
 
   useEffect(() => {
     const syncSettings = () => {
@@ -228,8 +202,9 @@ export default function WatchMoviePage() {
     ) => {
       try {
         if (
-          (selectedServer === 'VRDFLIX 2' && event.origin !== 'https://player.vidmario.net') ||
-          (selectedServer === 'VRDFLIX 3' && event.origin !== 'https://embed.vidrift.net')
+          (selectedServer === 'Aurora' && event.origin !== 'https://nxsha.space') ||
+          (selectedServer === 'Orbit' && event.origin !== 'https://embed.vidrift.net') ||
+          (selectedServer === 'Titan' && event.origin !== 'https://player.vidmario.net')
         ) return
 
         const msg =

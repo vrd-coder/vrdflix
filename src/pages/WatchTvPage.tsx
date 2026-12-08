@@ -74,62 +74,36 @@ export default function WatchTvPage() {
     Number(episode) || 1
 
   const tvServers = {
-  'VRDFLIX':
-    `https://www.vidstuck.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}?branding=VRDFLIX&color=E50914`,
-
-  'VRDFLIX 3':
-    `https://embed.vidrift.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?brand=VRDFLIX%203&brandColor=E50914`,
-
-  'VRDFLIX 2':
-    `https://player.vidmario.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?autoplay=true&primarycolor=E50914&iconcolor=ffffff&autonext=true`,
-
-  'VRDFLIX 4':
-    `https://vidsrc.wtf/1/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
-
-  'VRDFLIX 5':
-    `https://vidup.to/tv/${id}/${currentSeason}/${currentEpisode}?autoPlay=true&theme=E50914&hideServer=true`,
-
-  'VRDFLIX 6':
-    `https://vidlink.pro/tv/${id}/${currentSeason}/${currentEpisode}?primaryColor=E50914&title=false&poster=false`,
-
-  'VRDFLIX 7':
-    `https://embedmaster.link/v2ayaano2q7odbq8rn/tv/${id}/${currentSeason}/${currentEpisode}`,
-
-  'VRDFLIX 8':
-    `https://player.vidzee.wtf/embed/tv/${id}/${currentSeason}/${currentEpisode}`,
-
-  'VRDFLIX 9':
-    `https://vidlux.xyz/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
-
-  'VRDFLIX 10':
-    `https://nhdapi.com/embed/tv/${id}/${currentSeason}/${currentEpisode}?lang=Hindi&autoplay=true&autonext=true&primarycolor=E50914`,
-
-  'VRDFLIX 11':
-    `https://anyembed.com/embed/tmdb-tv-${id}-${currentSeason}-${currentEpisode}?theme=red`,
-
-  'VRDFLIX 12':
-    `https://vidsrc.wtf/2/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
-
-  'VRDFLIX 13':
-    `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
-
-  'VRDFLIX 14':
-    `https://nxsha.space/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=netflix&brand=VRDFLIX%2014`,
-
-  'VRDFLIX 15':
-    `https://cinesrc.st/embed/tv/${id}?s=${currentSeason}&e=${currentEpisode}&color=%23e50914`,
-
-  'VRDFLIX 16':
-    `https://embed.cinelite.xyz/tv/${id}/${currentSeason}/${currentEpisode}?color=e50914&brand=VRDFLIX%2016`,
-
-  'VRDFLIX 17':
-    `https://embedo.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=e50914&brand=VRDFLIX%2017`,
-
-  'VRDFLIX 18':
-    `https://vidnest.fun/tv/${id}/${currentSeason}/${currentEpisode}`,
-
-  'VRDFLIX 19':
-    `https://f.rivo.st/embed/tv/${id}/${currentSeason}/${currentEpisode}`
+    'Scarlet':
+      `https://www.vidstuck.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}?branding=VRDFLIX&color=E50914`,
+    'Aurora':
+      `https://nxsha.space/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=netflix&brand=Aurora`,
+    'Titan':
+      `https://player.vidmario.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?autoplay=true&primarycolor=E50914&iconcolor=ffffff&autonext=true`,
+    'Orbit':
+      `https://embed.vidrift.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?brand=Orbit&brandColor=E50914`,
+    'Phantom':
+      `https://vidsrc.wtf/1/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+    'Ember':
+      `https://vidup.to/tv/${id}/${currentSeason}/${currentEpisode}?autoPlay=true&theme=E50914&hideServer=true`,
+    'Flux':
+      `https://vidlink.pro/tv/${id}/${currentSeason}/${currentEpisode}?primaryColor=E50914&title=false&poster=false`,
+    'Eclipse':
+      `https://player.vidzee.wtf/embed/tv/${id}/${currentSeason}/${currentEpisode}`,
+    'Mirage':
+      `https://vidlux.xyz/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+    'Comet':
+      `https://vidsrc.wtf/2/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+    'Zenith':
+      `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+    'Velvet':
+      `https://cinesrc.st/embed/tv/${id}?s=${currentSeason}&e=${currentEpisode}&color=%23e50914`,
+    'Onyx':
+      `https://embed.cinelite.xyz/tv/${id}/${currentSeason}/${currentEpisode}?color=e50914&brand=Onyx`,
+    'Solstice':
+      `https://embedo.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=e50914&brand=Solstice`,
+    'Nebula':
+      `https://vidnest.fun/tv/${id}/${currentSeason}/${currentEpisode}`,
 }
   const embedUrl =
     tvServers[
@@ -198,8 +172,9 @@ export default function WatchTvPage() {
     ) => {
       try {
         if (
-          (selectedServer === 'VRDFLIX 2' && event.origin !== 'https://player.vidmario.net') ||
-          (selectedServer === 'VRDFLIX 3' && event.origin !== 'https://embed.vidrift.net')
+          (selectedServer === 'Aurora' && event.origin !== 'https://nxsha.space') ||
+          (selectedServer === 'Orbit' && event.origin !== 'https://embed.vidrift.net') ||
+          (selectedServer === 'Titan' && event.origin !== 'https://player.vidmario.net')
         ) return
 
         const msg =
