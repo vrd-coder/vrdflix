@@ -1,6 +1,6 @@
 export const PLAYER_SERVERS = [
-  'Aurora',
   'Scarlet',
+  'Aurora',
   'Titan',
   'Orbit',
   'Ember',
@@ -20,34 +20,35 @@ const LEGACY_SERVER_NAMES: Record<string, string> = {
   PEACH: 'Titan',
   VIDMARIO: 'Titan',
   'VRDFLIX 1': 'Titan',
-  'VRDFLIX 2': 'Aurora',
-  FAST: 'Aurora',
+  'VRDFLIX 2': 'Scarlet',
+  FAST: 'Scarlet',
   'MAIN 1': 'Orbit',
   'MAIN 2': 'Phantom',
   'MAIN 3': 'Ember',
   'MAIN 4': 'Flux',
-  'VRDFLIX 5': 'Aurora',
+  'VRDFLIX 5': 'Scarlet',
   'MAIN 6': 'Eclipse',
   BACKUP: 'Mirage',
-  NHD: 'Aurora',
-  ANYSTREAM: 'Aurora',
+  NHD: 'Scarlet',
+  ANYSTREAM: 'Scarlet',
   MULTILANGUAGE: 'Comet',
   'PREMIUM EMBEDS': 'Zenith',
 }
 
 export function normalizePlayerServer(saved: string | null, storageKey: string) {
-  if (!saved) return 'Aurora'
-  const migrationKey = `${storageKey}:renamed-v4`
+  if (!saved) return 'Scarlet'
+  const migrationKey = `${storageKey}:renamed-v5`
   if (localStorage.getItem(migrationKey) === '1') {
-    return PLAYER_SERVERS.includes(saved) ? saved : 'Aurora'
+    return PLAYER_SERVERS.includes(saved) ? saved : 'Scarlet'
   }
 
+  const wasRenamedInV4 = localStorage.getItem(`${storageKey}:renamed-v4`) === '1'
   const wasRenamedInV3 = localStorage.getItem(`${storageKey}:renamed-v3`) === '1'
   const wasRenamedInV1 = localStorage.getItem(`${storageKey}:renamed-v1`) === '1'
   const wasRenamedInV2 = localStorage.getItem(`${storageKey}:renamed-v2`) === '1'
   const v1Renames: Record<string, string> = {
-    VRDFLIX: 'Aurora',
-    'VRDFLIX 1': 'Aurora',
+    VRDFLIX: 'Scarlet',
+    'VRDFLIX 1': 'Scarlet',
     'VRDFLIX 2': 'Titan',
     'VRDFLIX 3': 'Orbit',
     'VRDFLIX 4': 'Phantom',
@@ -57,15 +58,15 @@ export function normalizePlayerServer(saved: string | null, storageKey: string) 
     'VRDFLIX 9': 'Mirage',
     'VRDFLIX 12': 'Comet',
     'VRDFLIX 13': 'Zenith',
-    'VRDFLIX 14': 'Scarlet',
+    'VRDFLIX 14': 'Aurora',
     'VRDFLIX 15': 'Velvet',
     'VRDFLIX 16': 'Onyx',
     'VRDFLIX 17': 'Solstice',
     'VRDFLIX 18': 'Nebula',
   }
   const v2Renames: Record<string, string> = {
-    VRDFLIX: 'Aurora',
-    'VRDFLIX 2': 'Scarlet',
+    VRDFLIX: 'Scarlet',
+    'VRDFLIX 2': 'Aurora',
     'VRDFLIX 3': 'Orbit',
     'VRDFLIX 4': 'Phantom',
     'VRDFLIX 5': 'Ember',
@@ -80,13 +81,15 @@ export function normalizePlayerServer(saved: string | null, storageKey: string) 
     'VRDFLIX 14': 'Solstice',
     'VRDFLIX 15': 'Nebula',
   }
-  const normalized = wasRenamedInV3
+  const normalized = wasRenamedInV4
     ? saved === 'Scarlet' ? 'Aurora' : saved === 'Aurora' ? 'Scarlet' : saved
-    : wasRenamedInV2
-    ? v2Renames[saved] || 'Aurora'
-    : wasRenamedInV1
-      ? v1Renames[saved] || 'Aurora'
-      : LEGACY_SERVER_NAMES[saved] || 'Aurora'
+    : wasRenamedInV3
+      ? saved
+      : wasRenamedInV2
+        ? v2Renames[saved] || 'Scarlet'
+        : wasRenamedInV1
+          ? v1Renames[saved] || 'Scarlet'
+          : LEGACY_SERVER_NAMES[saved] || 'Scarlet'
   localStorage.setItem(migrationKey, '1')
-  return PLAYER_SERVERS.includes(normalized) ? normalized : 'Aurora'
+  return PLAYER_SERVERS.includes(normalized) ? normalized : 'Scarlet'
 }
