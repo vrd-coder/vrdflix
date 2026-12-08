@@ -9,6 +9,7 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react'
+import { PLAYER_SERVERS } from '../lib/playerServers'
 
 interface Props {
   open: boolean
@@ -57,25 +58,8 @@ export default function PlayerSidebar({
   })
 
   const servers = [
-  ...(isAnime ? ['MEGAPLAY'] : []),
-
-  'VRDFLIX',
-  'VRDFLIX 2',
-
-  'VRDFLIX 3',
-  'MAIN 2',
-  'MAIN 3',
-  'MAIN 4',
-  'VRDFLIX 5',
-  'MAIN 6',
-
-  'BACKUP',
-  'NHD',
-  'ANYSTREAM',
-
-  'MULTILANGUAGE',
-  'PREMIUM EMBEDS',
-]
+    ...PLAYER_SERVERS,
+  ]
   const animeTotal =
     animeEpisodeCount ||
     seasons?.find(season => Number(season.season) === currentSeason)?.episodes ||

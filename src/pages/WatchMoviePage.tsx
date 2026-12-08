@@ -26,6 +26,7 @@ import type {
 import PlayerSidebar from '../components/PlayerSidebar'
 import PlayerFrameControls from '../components/PlayerFrameControls'
 import PlayerIframe from '../components/PlayerIframe'
+import { normalizePlayerServer } from '../lib/playerServers'
 
 export default function WatchMoviePage() {
   const { id } =
@@ -67,12 +68,8 @@ export default function WatchMoviePage() {
     selectedServer,
     setSelectedServer
   ] = useState(() => {
-    const savedServer = localStorage.getItem(`server_movie_${id}`)
-    if (savedServer === 'PEACH' || savedServer === 'VIDMARIO' || savedServer === 'VRDFLIX 1') return 'VRDFLIX 2'
-    if (savedServer === 'VRDFLIX 2' || savedServer === 'FAST') return 'VRDFLIX'
-    if (savedServer === 'MAIN 1') return 'VRDFLIX 3'
-    if (savedServer === 'MAIN 5') return 'VRDFLIX 5'
-    return savedServer || 'VRDFLIX'
+    const storageKey = `server_movie_${id}`
+    return normalizePlayerServer(localStorage.getItem(storageKey), storageKey)
   })
 
   const numId =
@@ -88,35 +85,53 @@ export default function WatchMoviePage() {
   'VRDFLIX 2':
     `https://player.vidmario.net/embed/movie/${id}?autoplay=true&primarycolor=E50914&iconcolor=ffffff`,
 
-  'MAIN 2':
+  'VRDFLIX 4':
     `https://vidsrc.wtf/1/movie/${id}?color=E50914`,
 
-  'MAIN 3':
+  'VRDFLIX 5':
     `https://vidup.to/movie/${id}?autoPlay=true&theme=E50914&hideServer=true`,
 
-  'MAIN 4':
+  'VRDFLIX 6':
     `https://vidlink.pro/movie/${id}?primaryColor=E50914&title=false&poster=false`,
 
-  'VRDFLIX 5':
+  'VRDFLIX 7':
     `https://embedmaster.link/v2ayaano2q7odbq8rn/movie/${id}`,
 
-  'MAIN 6':
+  'VRDFLIX 8':
     `https://player.vidzee.wtf/embed/movie/${id}`,
 
-  'BACKUP':
+  'VRDFLIX 9':
     `https://vidlux.xyz/embed/movie/${id}?color=E50914`,
 
-  'NHD':
+  'VRDFLIX 10':
     `https://nhdapi.com/embed/movie/${id}?lang=Hindi&autoplay=true&primarycolor=E50914`,
 
-  'ANYSTREAM':
+  'VRDFLIX 11':
     `https://anyembed.com/embed/tmdb-movie-${id}?theme=red`,
 
-  'MULTILANGUAGE':
+  'VRDFLIX 12':
     `https://vidsrc.wtf/2/movie/${id}?color=E50914`,
 
-  'PREMIUM EMBEDS':
-    `https://vidsrc.wtf/4/movie/${id}?color=E50914`
+  'VRDFLIX 13':
+    `https://vidsrc.wtf/4/movie/${id}?color=E50914`,
+
+  'VRDFLIX 14':
+    `https://nxsha.space/embed/movie/${id}?color=netflix&brand=VRDFLIX%2014`,
+
+  'VRDFLIX 15':
+    `https://cinesrc.st/embed/movie/${id}?color=%23e50914`,
+
+  'VRDFLIX 16':
+    `https://embed.cinelite.xyz/movie/${id}?color=e50914&brand=VRDFLIX%2016`,
+
+  'VRDFLIX 17':
+    `https://embedo.cc/embed/movie/${id}?color=e50914&brand=VRDFLIX%2017`,
+
+  'VRDFLIX 18':
+    `https://vidnest.fun/movie/${id}`,
+
+  'VRDFLIX 19':
+    `https://f.rivo.st/embed/movie/${id}`
 }
 
   const embedUrl =
@@ -125,8 +140,9 @@ export default function WatchMoviePage() {
     ]
 
   const isVidsrcServer =
-    selectedServer === 'MAIN 2' ||
-    selectedServer === 'MULTILANGUAGE'
+    selectedServer === 'VRDFLIX 4' ||
+    selectedServer === 'VRDFLIX 12' ||
+    selectedServer === 'VRDFLIX 13'
 
   useEffect(() => {
     const syncSettings = () => {

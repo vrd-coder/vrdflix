@@ -23,6 +23,7 @@ import type {
 
 import PlayerSidebar
 from '../components/PlayerSidebar'
+import { normalizePlayerServer } from '../lib/playerServers'
 
 export default function WatchTvPage() {
   const {
@@ -59,12 +60,8 @@ export default function WatchTvPage() {
     selectedServer,
     setSelectedServer
   ] = useState(() => {
-    const savedServer = localStorage.getItem(`server_tv_${id}`)
-    if (savedServer === 'PEACH' || savedServer === 'VIDMARIO' || savedServer === 'VRDFLIX 1') return 'VRDFLIX 2'
-    if (savedServer === 'VRDFLIX 2' || savedServer === 'FAST') return 'VRDFLIX'
-    if (savedServer === 'MAIN 1') return 'VRDFLIX 3'
-    if (savedServer === 'MAIN 5') return 'VRDFLIX 5'
-    return savedServer || 'VRDFLIX'
+    const storageKey = `server_tv_${id}`
+    return normalizePlayerServer(localStorage.getItem(storageKey), storageKey)
   })
 
   const numId =
@@ -86,35 +83,53 @@ export default function WatchTvPage() {
   'VRDFLIX 2':
     `https://player.vidmario.net/embed/tv/${id}/${currentSeason}/${currentEpisode}?autoplay=true&primarycolor=E50914&iconcolor=ffffff&autonext=true`,
 
-  'MAIN 2':
+  'VRDFLIX 4':
     `https://vidsrc.wtf/1/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
 
-  'MAIN 3':
+  'VRDFLIX 5':
     `https://vidup.to/tv/${id}/${currentSeason}/${currentEpisode}?autoPlay=true&theme=E50914&hideServer=true`,
 
-  'MAIN 4':
+  'VRDFLIX 6':
     `https://vidlink.pro/tv/${id}/${currentSeason}/${currentEpisode}?primaryColor=E50914&title=false&poster=false`,
 
-  'VRDFLIX 5':
+  'VRDFLIX 7':
     `https://embedmaster.link/v2ayaano2q7odbq8rn/tv/${id}/${currentSeason}/${currentEpisode}`,
 
-  'MAIN 6':
+  'VRDFLIX 8':
     `https://player.vidzee.wtf/embed/tv/${id}/${currentSeason}/${currentEpisode}`,
 
-  'BACKUP':
+  'VRDFLIX 9':
     `https://vidlux.xyz/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
 
-  'NHD':
+  'VRDFLIX 10':
     `https://nhdapi.com/embed/tv/${id}/${currentSeason}/${currentEpisode}?lang=Hindi&autoplay=true&autonext=true&primarycolor=E50914`,
 
-  'ANYSTREAM':
+  'VRDFLIX 11':
     `https://anyembed.com/embed/tmdb-tv-${id}-${currentSeason}-${currentEpisode}?theme=red`,
 
-  'MULTILANGUAGE':
+  'VRDFLIX 12':
     `https://vidsrc.wtf/2/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
 
-  'PREMIUM EMBEDS':
-    `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`
+  'VRDFLIX 13':
+    `https://vidsrc.wtf/4/tv/${id}/${currentSeason}/${currentEpisode}?color=E50914`,
+
+  'VRDFLIX 14':
+    `https://nxsha.space/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=netflix&brand=VRDFLIX%2014`,
+
+  'VRDFLIX 15':
+    `https://cinesrc.st/embed/tv/${id}?s=${currentSeason}&e=${currentEpisode}&color=%23e50914`,
+
+  'VRDFLIX 16':
+    `https://embed.cinelite.xyz/tv/${id}/${currentSeason}/${currentEpisode}?color=e50914&brand=VRDFLIX%2016`,
+
+  'VRDFLIX 17':
+    `https://embedo.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}?color=e50914&brand=VRDFLIX%2017`,
+
+  'VRDFLIX 18':
+    `https://vidnest.fun/tv/${id}/${currentSeason}/${currentEpisode}`,
+
+  'VRDFLIX 19':
+    `https://f.rivo.st/embed/tv/${id}/${currentSeason}/${currentEpisode}`
 }
   const embedUrl =
     tvServers[
