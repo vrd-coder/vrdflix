@@ -41,20 +41,26 @@ export default function DevToolsNotice() {
       if (widthGap > 220 || heightGap > 220) redirect()
     }
 
+    const consoleProbe = new Image()
+    Object.defineProperty(consoleProbe, 'id', {
+      get() {
+        redirect()
+        return ''
+      },
+    })
+
     const detectUndockedDevTools = () => {
       if (redirected || !isWatchPage() || !localTestAllowed()) return
-      const startedAt = performance.now()
-      debugger
-      if (performance.now() - startedAt > 100) redirect()
+      console.log(consoleProbe)
     }
 
     detectDockedDevTools()
     const dimensionDetector = window.setInterval(detectDockedDevTools, 350)
-    const debuggerDetector = window.setInterval(detectUndockedDevTools, 500)
+    const consoleDetector = window.setInterval(detectUndockedDevTools, 500)
     return () => {
       window.removeEventListener('keydown', handleKeyDown, true)
       window.clearInterval(dimensionDetector)
-      window.clearInterval(debuggerDetector)
+      window.clearInterval(consoleDetector)
     }
   }, [])
 
