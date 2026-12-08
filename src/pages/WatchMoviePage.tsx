@@ -76,10 +76,10 @@ export default function WatchMoviePage() {
     Number(id)
 
   const movieServers = {
-    'Scarlet':
-      `https://www.vidstuck.cc/embed/movie/${id}?branding=VRDFLIX&color=E50914`,
     'Aurora':
-      `https://nxsha.space/embed/movie/${id}?color=netflix&brand=Aurora`,
+      `https://www.vidstuck.cc/embed/movie/${id}?branding=VRDFLIX&color=E50914`,
+    'Scarlet':
+      `https://nxsha.space/embed/movie/${id}?color=netflix&brand=Scarlet`,
     'Titan':
       `https://player.vidmario.net/embed/movie/${id}?autoplay=true&primarycolor=E50914&iconcolor=ffffff`,
     'Orbit':
@@ -202,7 +202,7 @@ export default function WatchMoviePage() {
     ) => {
       try {
         if (
-          (selectedServer === 'Aurora' && event.origin !== 'https://nxsha.space') ||
+          (selectedServer === 'Scarlet' && event.origin !== 'https://nxsha.space') ||
           (selectedServer === 'Orbit' && event.origin !== 'https://embed.vidrift.net') ||
           (selectedServer === 'Titan' && event.origin !== 'https://player.vidmario.net')
         ) return
