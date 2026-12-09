@@ -141,6 +141,8 @@ export interface HomeCatalog {
 
 let homeCatalogPromise: Promise<HomeCatalog> | null = null
 
+const INDIA_TV_RANKED_IDS = [11436, 101352, 247769, 275204, 342384, 14544, 281722, 155056, 262838, 313101]
+
 function pickLogo(images: any): string {
   return IMG(
     images?.logos?.find((l: any) => l.iso_639_1 === 'en')?.file_path ||
@@ -471,7 +473,7 @@ async function loadHomeCatalog(): Promise<HomeCatalog> {
     tmdb('/discover/movie?with_genres=878&sort_by=popularity.desc'),
     tmdb('/tv/top_rated'),
     tmdb('/discover/tv?with_genres=18&sort_by=vote_average.desc&vote_count.gte=200'),
-    tmdb('/discover/tv?with_origin_country=IN&sort_by=popularity.desc&vote_count.gte=10'),
+    Promise.all(INDIA_TV_RANKED_IDS.map(id => tmdb(`/tv/${id}`))),
   ])
   const f = (arr: any[], type?: 'movie' | 'tv') =>
     arr.filter((r: any) => r.poster_path).map((r: any) => mapItem(r, type))
@@ -487,7 +489,7 @@ async function loadHomeCatalog(): Promise<HomeCatalog> {
   const scifiItems = f(scifi.results, 'movie')
   const topTvItems = f(topTv.results, 'tv')
   const topRatedTvItems = f(topRatedTv.results, 'tv')
-  const indianTvItems = f(indianTv.results, 'tv')
+  const indianTvItems = indianTv.filter((item: any) => item?.id).map((item: any) => mapItem(item, 'tv'))
   const heroTrending = await Promise.all(
     trendingItems.slice(0, 5).map(async item => {
       try {

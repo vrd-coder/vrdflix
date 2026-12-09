@@ -128,7 +128,7 @@ releases.forEach(item => {
             )}
 
             <Row title="Trending This Week" items={data.trending} badge="HOT" top10 onInfo={openInfo} />
-            <Row title="Trending TV Shows in India" items={data.indianTv} badge="INDIA" onInfo={openInfo} />
+            <Row title="Trending TV Shows in India" items={data.indianTv} badge="INDIA" top10 onInfo={openInfo} />
             <Row title="Popular Movies" items={data.popularMovies} onInfo={openInfo}
               onExplore={() => openExplore('Popular Movies', 28, 'movie')} />
             <Row title="Top 10 Movies Today" items={data.topRated.slice(0, 10)} top10 onInfo={openInfo} />
