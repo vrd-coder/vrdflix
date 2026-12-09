@@ -63,7 +63,7 @@ import {
 } from './firebase'
 
 import {
-  saveCloudWatchlist,
+  syncCloudWatchlistToggle,
   saveCloudHistory
 } from './cloud'
 
@@ -111,13 +111,8 @@ export async function toggleWatchlist(
       new Event('storage')
     )
 
-    if (
-      auth.currentUser
-    ) {
-      await saveCloudWatchlist(
-        auth.currentUser.uid,
-        list
-      )
+    if (auth.currentUser) {
+      await syncCloudWatchlistToggle(auth.currentUser.uid, item, false)
     }
 
     return false
@@ -136,13 +131,8 @@ export async function toggleWatchlist(
     new Event('storage')
   )
 
-  if (
-    auth.currentUser
-  ) {
-    await saveCloudWatchlist(
-      auth.currentUser.uid,
-      list
-    )
+  if (auth.currentUser) {
+    await syncCloudWatchlistToggle(auth.currentUser.uid, item, true)
   }
 
   return true

@@ -18,8 +18,8 @@ function ReleaseColumn({ title, icon, items, loading, onSelect }: { title: strin
   return <section className="release-column">
     <header className="release-column-header"><span className="release-column-icon">{icon}</span><div><h2>{title}</h2><p>{items.length} {items.length === 1 ? 'release' : 'releases'}</p></div></header>
     {loading ? <div className="release-column-loading"><i /><i /><i /></div> : items.length ? <div className="release-column-list">{items.map((item, index) => <button className="release-title-card" style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }} key={`${item.mediaType}-${item.id}`} onClick={() => onSelect(item)}>
-      <PosterImage src={item.poster} alt="" loading="lazy" />
-      <span className="release-title-copy"><strong>{item.title}</strong><small>{item.year || (item.releaseDate || '').slice(0, 4)}{item.genres?.length ? ` · ${item.genres.slice(0, 2).join(' · ')}` : ''}</small><span className="release-kind">{item.mediaType === 'movie' ? 'WORLDWIDE CINEMA' : isAnime(item) ? 'ANIME' : 'SERIES'}</span></span><ChevronRight size={18} className="release-title-arrow" />
+      {item.poster ? <PosterImage src={item.poster} alt="" loading="lazy" /> : <span className="release-title-poster-fallback"><Clapperboard size={24} /></span>}
+      <span className="release-title-copy"><strong>{item.title}</strong><small>{item.year || (item.releaseDate || '').slice(0, 4)}{item.genres?.length ? ` · ${item.genres.slice(0, 2).join(' · ')}` : ''}</small><span className="release-kind">{item.mediaType === 'movie' ? item.releaseRegion ? `MOVIE RELEASE · ${item.releaseRegion}` : 'MOVIE · PRIMARY DATE' : isAnime(item) ? 'ANIME' : 'SERIES'}</span></span><ChevronRight size={18} className="release-title-arrow" />
     </button>)}</div> : <div className="release-column-empty"><span>✦</span><p>No dates listed yet</p></div>}
   </section>
 }
@@ -80,7 +80,7 @@ export default function ReleaseCalendarPage() {
         <div className="release-calendar-eyebrow"><CalendarDays size={15} /> THE GLOBAL RELEASE GUIDE</div>
         <h1>Know what’s <span>coming.</span></h1>
         <p>Movie premieres, series debuts and anime releases, all in one place.</p>
-        <div className="release-calendar-stats"><span><Clapperboard size={15} /> Worldwide cinema</span><span><Tv size={15} /> Series premieres</span><span><Sparkles size={15} /> Anime dates</span></div>
+        <div className="release-calendar-stats"><span><Clapperboard size={15} /> Global movie dates</span><span><Tv size={15} /> Series premieres</span><span><Sparkles size={15} /> Anime dates</span></div>
       </section>
 
       <section className="release-calendar-panel">
@@ -110,6 +110,6 @@ export default function ReleaseCalendarPage() {
           {visibleColumns.map(column => <ReleaseColumn key={column.title} title={column.title} icon={column.icon} items={column.items} loading={loading} onSelect={openInfo} />)}
         </div>
       </section>
-      <p className="release-calendar-note">Dates come from worldwide catalog listings and may vary by country or platform.</p>
+      <p className="release-calendar-note">Movie dates combine TMDB’s primary listing with 15 major markets. Each film appears on its earliest date found; other country dates can differ. Titles without poster art are still included.</p>
     </main>{info && <InfoModal id={info.id} type={info.type} onClose={closeInfo} />}</div>
 }

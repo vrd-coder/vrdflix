@@ -4,10 +4,9 @@ import {
 
 import {
   getCloudHistory,
-  getCloudWatchlist,
   getCloudServers,
   getCloudSearchHistory,
-  saveCloudWatchlist
+  mergeCloudWatchlist
 } from './cloud'
 
 export async function restoreCloudData() {
@@ -19,15 +18,10 @@ export async function restoreCloudData() {
   try {
     const [
       history,
-      watchlist,
       servers,
       searches
     ] = await Promise.all([
       getCloudHistory(
-        user.uid
-      ),
-
-      getCloudWatchlist(
         user.uid
       ),
 
@@ -49,10 +43,8 @@ export async function restoreCloudData() {
     )
 
     const localList = JSON.parse(localStorage.getItem('vrdflix_watchlist') || '[]')
-    const mergedList = [...(watchlist || [])]
-    for (const item of localList) if (!mergedList.some((saved: any) => saved.id === item.id && saved.mediaType === item.mediaType)) mergedList.push(item)
+    const mergedList = await mergeCloudWatchlist(user.uid, localList)
     localStorage.setItem('vrdflix_watchlist', JSON.stringify(mergedList))
-    await saveCloudWatchlist(user.uid, mergedList)
     window.dispatchEvent(new Event('storage'))
 
     localStorage.setItem(

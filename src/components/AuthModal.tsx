@@ -20,35 +20,6 @@ import {
   googleProvider
 } from '../lib/firebase'
 
-import {
-  getCloudWatchlist,
-  getCloudHistory,
-  getCloudServers, 
-  getCloudSearchHistory
-} from '../lib/cloud'
-
-async function restoreCloudAccountData(uid: string) {
-  const [watchlist, history, servers, searches] = await Promise.allSettled([
-    getCloudWatchlist(uid),
-    getCloudHistory(uid),
-    getCloudServers(uid),
-    getCloudSearchHistory(uid),
-  ])
-
-  if (watchlist.status === 'fulfilled' && watchlist.value.length) {
-    localStorage.setItem('vrdflix_watchlist', JSON.stringify(watchlist.value))
-  }
-  if (history.status === 'fulfilled' && history.value.length) {
-    localStorage.setItem('vrdflix_history', JSON.stringify(history.value))
-  }
-  if (searches.status === 'fulfilled' && searches.value.length) {
-    localStorage.setItem('vrdflix_searches', JSON.stringify(searches.value))
-  }
-  if (servers.status === 'fulfilled') {
-    Object.entries(servers.value || {}).forEach(([key, value]) => localStorage.setItem(key, String(value)))
-  }
-}
-
 function googleSignInErrorMessage(code?: string) {
   if (code === 'auth/popup-closed-by-user') return 'Google sign-in was cancelled.'
   if (code === 'auth/popup-blocked') return 'Your browser blocked the Google sign-in window. Allow pop-ups and try again.'
@@ -199,8 +170,6 @@ export default function AuthModal({
             email,
             password
           )
-
-        void restoreCloudAccountData(cred.user.uid)
 
         setUser({
           name:
@@ -469,7 +438,6 @@ export default function AuthModal({
                 })
 
                 onSuccess()
-                void restoreCloudAccountData(user.uid)
               } catch (err: any) {
                 setError(googleSignInErrorMessage(err?.code))
               }

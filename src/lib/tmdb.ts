@@ -72,6 +72,7 @@ export interface TmdbItem {
   backdrop: string
   year: number
   releaseDate?: string
+  releaseRegion?: string
   rating: string
   meta: string
   mediaType: 'movie' | 'tv'
@@ -737,7 +738,7 @@ export async function getGenreCatalog(genreId: number, type: 'movie' | 'tv', pag
   return results.flat()
 }
 
-async function getCalendarPages(path: string, type: 'movie' | 'tv'): Promise<TmdbItem[]> {
+async function getCalendarPages(path: string, type: 'movie' | 'tv', releaseRegion?: string): Promise<TmdbItem[]> {
   const first = await tmdb(`${path}&page=1`)
   const totalPages = Math.min(500, Math.max(1, Number(first.total_pages) || 1))
   const results = [...(first.results || [])]
@@ -748,20 +749,42 @@ async function getCalendarPages(path: string, type: 'movie' | 'tv'): Promise<Tmd
     const next = await Promise.all(batch)
     results.push(...next.flatMap(result => result.results || []))
   }
-  return results.filter((item: any) => item.poster_path).map((item: any) => mapItem(item, type))
+  return results.map((item: any) => ({
+    ...mapItem(item, type),
+    ...(releaseRegion ? { releaseRegion } : {}),
+  }))
 }
 
-/** Load the full set of titles TMDB has dates for in this month, across all regions. */
+// TMDB's default movie discover query uses a single primary date. Regional
+// queries expose titles whose release dates are only recorded for those markets.
+const CALENDAR_MOVIE_REGIONS = ['US', 'IN', 'GB', 'CA', 'AU', 'JP', 'KR', 'FR', 'DE', 'BR', 'MX', 'IT', 'ES', 'CN', 'RU']
+
+/** Load TMDB's dated titles for the month, including release dates in major film markets. */
 export async function getReleaseCalendar(start: string, end: string): Promise<TmdbItem[]> {
-  const [movies, shows, anime] = await Promise.all([
+  const movieQueries = [
     getCalendarPages(`/discover/movie?include_adult=false&primary_release_date.gte=${start}&primary_release_date.lte=${end}&sort_by=primary_release_date.asc`, 'movie'),
+    ...CALENDAR_MOVIE_REGIONS.map(region => getCalendarPages(
+      `/discover/movie?include_adult=false&region=${region}&release_date.gte=${start}&release_date.lte=${end}&sort_by=release_date.asc`,
+      'movie',
+      region,
+    )),
+  ]
+  const [movieLists, shows, anime] = await Promise.all([
+    Promise.all(movieQueries),
     getCalendarPages(`/discover/tv?first_air_date.gte=${start}&first_air_date.lte=${end}&sort_by=first_air_date.asc`, 'tv'),
     getCalendarPages(`/discover/tv?with_original_language=ja&with_genres=16&first_air_date.gte=${start}&first_air_date.lte=${end}&sort_by=first_air_date.asc`, 'tv'),
   ])
   const unique = new Map<string, TmdbItem>()
-  for (const item of [...movies, ...shows, ...anime]) {
+  for (const item of [...movieLists.flat(), ...shows, ...anime]) {
     if (!item.releaseDate || item.releaseDate < start || item.releaseDate > end) continue
-    unique.set(`${item.mediaType}-${item.id}`, item)
+    const key = `${item.mediaType}-${item.id}`
+    const existing = unique.get(key)
+    // A film may be returned by several regional queries. Show it once on its
+    // earliest date found in the queried markets, preferring a named region.
+    if (!existing || item.releaseDate < (existing.releaseDate || '') ||
+      (item.releaseDate === existing.releaseDate && item.releaseRegion && !existing.releaseRegion)) {
+      unique.set(key, item)
+    }
   }
   return [...unique.values()].sort((a, b) => (a.releaseDate || '').localeCompare(b.releaseDate || '') || a.title.localeCompare(b.title))
 }
