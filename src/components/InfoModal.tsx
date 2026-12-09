@@ -20,39 +20,13 @@ import { getFullDetails, getSeasonDetails, getTrailerKey } from '../lib/tmdb'
 import { getAnimeDetails, isAnimeSeries } from '../lib/anime'
 import { toggleWatchlist, isInWatchlist } from '../lib/storage'
 import type { TmdbEpisode, TmdbItem } from '../lib/tmdb'
+import PosterImage from './PosterImage'
+import ReleaseTimer from './ReleaseTimer'
 
 interface Props { id: number; type: 'movie' | 'tv'; onClose: () => void }
 
 const cleanMeta = (meta?: string) =>
   meta?.replace('★ ', '').replace('â˜… ', '').replace('Ã¢Ëœâ€¦ ', '') || ''
-
-function ReleaseCountdown({ title, releaseDate }: { title: string; releaseDate?: string }) {
-  const normalizedTitle = title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-  const excluded = normalizedTitle.includes('doomsday') || /\bdune\b.*\b(3|three)\b/.test(normalizedTitle)
-  const releaseAt = releaseDate ? Date.parse(`${releaseDate}T00:00:00+05:30`) : NaN
-  const [now, setNow] = useState(() => Date.now())
-
-  useEffect(() => {
-    if (!Number.isFinite(releaseAt) || releaseAt <= Date.now() || excluded) return
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [excluded, releaseAt])
-
-  if (excluded || !Number.isFinite(releaseAt) || releaseAt <= now) return null
-  const remaining = releaseAt - now
-  const days = Math.floor(remaining / 86_400_000)
-  const hours = Math.floor((remaining % 86_400_000) / 3_600_000)
-  const minutes = Math.floor((remaining % 3_600_000) / 60_000)
-  const seconds = Math.floor((remaining % 60_000) / 1000)
-
-  return (
-    <div className="release-countdown" aria-live="off">
-      <span className="release-countdown-label">Releases in</span>
-      <strong>{days}d {hours}h {minutes}m {seconds}s</strong>
-      <span className="release-countdown-zone">IST</span>
-    </div>
-  )
-}
 
 export default function InfoModal({ id, type, onClose }: Props) {
   const [item, setItem] = useState<any>(null)
@@ -94,6 +68,7 @@ export default function InfoModal({ id, type, onClose }: Props) {
             overview: animeDetails.overview || d.overview,
             year: animeDetails.year || d.year,
             meta: animeDetails.meta || d.meta,
+            nextAirAt: animeDetails.nextAiringAt ? animeDetails.nextAiringAt * 1000 : d.nextAirAt,
             castPeople: animeDetails.castPeople?.length
               ? animeDetails.castPeople
               : d.castPeople,
@@ -328,7 +303,7 @@ const handleToggleList =
                 allow="autoplay; encrypted-media; picture-in-picture"
               />
             ) : (
-              <img src={s.backdrop || s.poster} alt={s.title} />
+              <PosterImage src={s.backdrop || s.poster} alt={s.title} />
             )}
           </div>
           <h3>{s.title}</h3>
@@ -397,11 +372,12 @@ const handleToggleList =
                 <div className="info-meta-row">
                   {item.meta && <span className="info-score"><Star size={14} fill="currentColor" /> {cleanMeta(item.meta)}</span>}
                   {item.year > 0 && <span>{item.year}</span>}
+                  {item.rating && <span>{item.rating}</span>}
                   {item.genres?.slice(0, 3).map((g: string) => <span key={g}>{g}</span>)}
                   {type === 'tv' && item.seasons?.length > 1 && <span>{item.seasons.length} Season{item.seasons.length !== 1 ? 's' : ''}</span>}
                 </div>
 
-                {type === 'movie' && <ReleaseCountdown title={item.title} releaseDate={item.releaseDate} />}
+                <ReleaseTimer title={item.title} releaseDate={item.releaseDate} nextAirAt={item.nextAirAt} poster={item.poster} />
 
                 <p className="info-overview">{item.overview}</p>
 

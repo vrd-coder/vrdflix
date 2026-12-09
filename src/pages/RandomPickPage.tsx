@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import InfoModal from '../components/InfoModal'
 import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
+import PosterImage from '../components/PosterImage'
 import { getRandomPick, getTmdbCountries, getTmdbLanguages, type RandomPickFilters, type TmdbConfigOption, type TmdbItem } from '../lib/tmdb'
 
 type MediaChoice = RandomPickFilters['mediaType']
@@ -208,7 +209,7 @@ export default function RandomPickPage() {
             <div className="random-pick-backdrop" style={item.backdrop ? { backgroundImage: `linear-gradient(90deg, rgba(10,10,15,.96) 3%, rgba(10,10,15,.75) 55%, rgba(10,10,15,.36)), linear-gradient(0deg, #0a0a0f 0%, transparent 75%), url("${item.backdrop}")` } : undefined}>
               <div className="random-pick-poster-wrap">
                 {item.poster
-                  ? <img className="random-pick-poster" src={item.poster} alt={`${item.title} poster`} />
+                  ? <PosterImage className="random-pick-poster" src={item.poster} alt={`${item.title} poster`} />
                   : <div className="random-pick-poster-placeholder"><Film size={34} /></div>}
               </div>
               <div className="random-pick-copy">

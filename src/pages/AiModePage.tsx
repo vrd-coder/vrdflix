@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar'
 import InfoModal from '../components/InfoModal'
 import { getCountryCatalog, getFullDetails, getGenreCatalog, getHomeCatalog, searchTmdb, type TmdbItem } from '../lib/tmdb'
 import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
+import PosterImage from '../components/PosterImage'
 
 type AiMessage = { id: string; role: 'user' | 'assistant'; text: string; recommendations?: TmdbItem[]; recommendationNotes?: string[] }
 type AiChat = { id: string; title: string; updatedAt: number; messages: AiMessage[] }
@@ -375,7 +376,7 @@ export default function AiModePage() {
                     <div className="ai-recommendation-row">
                       {message.recommendations.map(item => (
                         <button type="button" key={`${item.mediaType}-${item.id}`} className="ai-recommendation-card" onClick={() => openRecommendation(item)}>
-                          <span className="ai-recommendation-poster"><img src={item.poster} alt="" loading="lazy" /></span>
+                          <span className="ai-recommendation-poster"><PosterImage src={item.poster} alt="" loading="lazy" /></span>
                           <strong>{item.title}</strong>
                           <span className="ai-recommendation-meta">{item.year || '—'} · {item.mediaType === 'tv' ? 'SERIES' : 'MOVIE'}{item.meta ? ` · ${item.meta.replace('★ ', '★ ')}` : ''}</span>
                         </button>
@@ -393,7 +394,6 @@ export default function AiModePage() {
               <textarea ref={inputRef} value={input} onChange={event => setInput(event.target.value)} onKeyDown={onInputKeyDown} rows={1} maxLength={500} placeholder="Ask VRDFLIX for a movie or series..." aria-label="Ask for movie and series recommendations" />
               <button type="submit" disabled={!input.trim() || loading} aria-label="Send message"><Send size={18} /></button>
             </form>
-            <p className="ai-disclaimer">WHEN ENABLED, PROMPTS GO TO GEMINI. AVOID PERSONAL INFO. CHECK RATINGS AND AVAILABILITY.</p>
           </div>
         </section>
       </main>

@@ -12,6 +12,7 @@ export default function Hero({ items, onInfo }: Props) {
   const [visible, setVisible] = useState(true)
   const [playTrailer, setPlayTrailer] = useState(false)
   const slideTimer = useRef<number | null>(null)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
 
   const item = items[current]
   const slideCount = Math.min(items.length, 5)
@@ -63,6 +64,14 @@ export default function Hero({ items, onInfo }: Props) {
 
   return (
     <section
+      onTouchStart={event => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY } }}
+      onTouchEnd={event => {
+        if (!touchStart.current || slideCount < 2) return
+        const dx = event.changedTouches[0].clientX - touchStart.current.x
+        const dy = event.changedTouches[0].clientY - touchStart.current.y
+        touchStart.current = null
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) transitionTo(current => (current + (dx < 0 ? 1 : slideCount - 1)) % slideCount)
+      }}
       style={{
         position: 'relative',
         height: '90vh',
@@ -217,7 +226,7 @@ export default function Hero({ items, onInfo }: Props) {
             </span>
           )}
 
-          <span
+          {item.rating && <span
             style={{
               border: '1px solid var(--fg3)',
               color: 'var(--fg2)',
@@ -227,7 +236,7 @@ export default function Hero({ items, onInfo }: Props) {
             }}
           >
             {item.rating}
-          </span>
+          </span>}
 
           {item.genres?.slice(0, 2).map(g => (
             <span

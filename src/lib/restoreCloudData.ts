@@ -6,7 +6,8 @@ import {
   getCloudHistory,
   getCloudWatchlist,
   getCloudServers,
-  getCloudSearchHistory
+  getCloudSearchHistory,
+  saveCloudWatchlist
 } from './cloud'
 
 export async function restoreCloudData() {
@@ -47,13 +48,12 @@ export async function restoreCloudData() {
       )
     )
 
-    localStorage.setItem(
-      'vrdflix_watchlist',
-
-      JSON.stringify(
-        watchlist || []
-      )
-    )
+    const localList = JSON.parse(localStorage.getItem('vrdflix_watchlist') || '[]')
+    const mergedList = [...(watchlist || [])]
+    for (const item of localList) if (!mergedList.some((saved: any) => saved.id === item.id && saved.mediaType === item.mediaType)) mergedList.push(item)
+    localStorage.setItem('vrdflix_watchlist', JSON.stringify(mergedList))
+    await saveCloudWatchlist(user.uid, mergedList)
+    window.dispatchEvent(new Event('storage'))
 
     localStorage.setItem(
       'vrdflix_searches',

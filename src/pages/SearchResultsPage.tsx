@@ -7,6 +7,7 @@ import InfoModal from '../components/InfoModal'
 import AuthModal from '../components/AuthModal'
 import { searchTmdb, type TmdbItem } from '../lib/tmdb'
 import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
+import PosterImage from '../components/PosterImage'
 
 const isAnimeResult = (item: TmdbItem) =>
   item.mediaType === 'tv' && item.originalLanguage === 'ja' && item.genres?.includes('Animation')
@@ -87,7 +88,7 @@ export default function SearchResultsPage() {
               return (
                 <button key={`${item.mediaType}-${item.id}`} type="button" className="search-page-card" onClick={() => openResult(item)} aria-label={`Open ${item.title}`}>
                   <span className="search-page-poster">
-                    {item.poster ? <img src={item.poster} alt="" loading="lazy" /> : <span className="search-page-no-poster">No poster</span>}
+                    {item.poster ? <PosterImage src={item.poster} alt="" loading="lazy" /> : <span className="search-page-no-poster">No poster</span>}
                     <span className="search-page-open">{isAnimeResult(item) ? 'Open anime' : 'View details'}</span>
                   </span>
                   <span className="search-page-card-copy">

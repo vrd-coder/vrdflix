@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Play, ChevronLeft, ChevronRight, X, RotateCcw } from 'lucide-react'
 import { getWatchHistory, markHistoryDeleted } from '../lib/storage'
 import type { WatchProgress } from '../lib/storage'
+import PosterImage from './PosterImage'
 import { auth } from '../lib/firebase'
 
 import {
@@ -163,7 +164,7 @@ export default function ContinueWatching({ version }: Props) {
 
               {/* Backdrop */}
               <div style={{ aspectRatio: '16/9', overflow: 'hidden' }}>
-                <img src={item.backdrop || item.poster} alt={item.title}
+                <PosterImage src={item.backdrop || item.poster} alt={item.title}
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
               </div>
 

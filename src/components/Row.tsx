@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Play, Plus, Check, Info, Star } from 'lucide-react'
 import { toggleWatchlist, isInWatchlist, getProgress } from '../lib/storage'
 import type { TmdbItem } from '../lib/tmdb'
+import PosterImage from './PosterImage'
+import ReleaseTimer from './ReleaseTimer'
 
 interface Props {
   title: string; items: TmdbItem[]; badge?: string; top10?: boolean
@@ -12,6 +14,7 @@ interface Props {
 export default function Row({ title, items, badge, top10, landscape, onInfo, onExplore }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [hovered, setHovered] = useState<number | null>(null)
+  const [touchingItem, setTouchingItem] = useState<number | null>(null)
   const [, forceUpdate] = useState(0)
   const navigate = useNavigate()
 
@@ -29,9 +32,9 @@ export default function Row({ title, items, badge, top10, landscape, onInfo, onE
   const cardW = landscape ? 'clamp(200px, 22vw, 280px)' : top10 ? 'clamp(125px, 12vw, 170px)' : 'clamp(130px, 15vw, 185px)'
   const cardAR = landscape ? '16/9' : '2/3'
   const isRecentlyAdded = (item: TmdbItem) => {
-    if (item.mediaType !== 'movie' || !item.releaseDate) return false
-    const releasedAt = new Date(`${item.releaseDate}T00:00:00`).getTime()
-    if (Number.isNaN(releasedAt)) return false
+    const releaseDate = item.releaseDate ? Date.parse(`${item.releaseDate}T00:00:00+05:30`) : NaN
+    const releasedAt = Math.max(item.nextAirAt || 0, Number.isFinite(releaseDate) ? releaseDate : 0)
+    if (!releasedAt) return false
     const days = (Date.now() - releasedAt) / (1000 * 60 * 60 * 24)
     return days >= 0 && days <= 45
   }
@@ -95,8 +98,11 @@ export default function Row({ title, items, badge, top10, landscape, onInfo, onE
               {/* Card */}
               <div onClick={() => onInfo ? onInfo(item) : goWatch(item)}
                 className="row-media-card"
-                onMouseEnter={() => setHovered(item.id)}
+                onMouseEnter={() => { if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) setHovered(item.id) }}
                 onMouseLeave={() => setHovered(null)}
+                onTouchStart={() => setTouchingItem(item.id)}
+                onTouchEnd={() => { setTouchingItem(null); setHovered(null) }}
+                onTouchCancel={() => { setTouchingItem(null); setHovered(null) }}
                 style={{
                   position: 'relative', flexShrink: 0, width: cardW, aspectRatio: cardAR,
                   borderRadius: 8, overflow: 'hidden', cursor: 'pointer', background: 'var(--bg3)', zIndex: 2,
@@ -104,10 +110,12 @@ export default function Row({ title, items, badge, top10, landscape, onInfo, onE
                   transition: 'transform 0.25s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.25s',
                   boxShadow: hovered === item.id ? '0 16px 48px rgba(0,0,0,0.7)' : 'none',
                 }}>
-                <img src={landscape ? (item.backdrop || item.poster) : item.poster}
+                <PosterImage src={landscape ? (item.backdrop || item.poster) : item.poster}
                   alt={item.title} loading="lazy"
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   onError={e => { (e.currentTarget as HTMLImageElement).style.opacity = '0.3' }} />
+
+                {!landscape && <ReleaseTimer title={item.title} releaseDate={item.releaseDate} nextAirAt={item.nextAirAt} poster={item.poster} compact hidden={hovered === item.id || touchingItem === item.id} onComplete={() => forceUpdate(v => v + 1)} />}
 
                 {/* Progress bar */}
                 {pct > 0 && pct < 95 && (

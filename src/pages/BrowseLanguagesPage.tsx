@@ -5,6 +5,7 @@ import Navbar from '../components/Navbar'
 import InfoModal from '../components/InfoModal'
 import { getLanguageCatalog } from '../lib/tmdb'
 import type { TmdbItem } from '../lib/tmdb'
+import PosterImage from '../components/PosterImage'
 import { isInWatchlist, toggleWatchlist } from '../lib/storage'
 import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
 
@@ -187,8 +188,8 @@ export default function BrowseLanguagesPage() {
                 className="language-card"
                 onClick={() => openInfo(item)}
               >
-                <img className="language-card-base-img" src={item.backdrop || item.poster} alt={item.title} />
-                <img className="language-card-preview-img" src={item.poster || item.backdrop} alt="" aria-hidden="true" />
+                <PosterImage className="language-card-base-img" src={item.backdrop || item.poster} alt={item.title} />
+                <PosterImage className="language-card-preview-img" src={item.poster || item.backdrop} alt="" aria-hidden="true" />
                 <div className="language-card-shade" />
                 {isRecentlyAdded(item) && <div className="language-card-badge">Recently Added</div>}
                 <div className="language-card-hover">

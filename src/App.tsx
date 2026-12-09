@@ -25,8 +25,14 @@ import RandomPickPage from './pages/RandomPickPage'
 import PersonPage from './pages/PersonPage'
 import SearchResultsPage from './pages/SearchResultsPage'
 import AiModePage from './pages/AiModePage'
+import ReleaseCalendarPage from './pages/ReleaseCalendarPage'
+import { useEffect } from 'react'
+import { onAuthStateChanged } from 'firebase/auth'
+import { auth } from './lib/firebase'
+import { restoreCloudData } from './lib/restoreCloudData'
 
 export default function App() {
+  useEffect(() => onAuthStateChanged(auth, user => { if (user) void restoreCloudData() }), [])
   return (
     <BrowserRouter>
     <PwaInstallPrompt />
@@ -37,6 +43,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/search" element={<SearchResultsPage />} />
         <Route path="/ai-mode" element={<AiModePage />} />
+        <Route path="/release-calendar" element={<ReleaseCalendarPage />} />
 
         <Route
           path="/movies"

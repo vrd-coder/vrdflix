@@ -18,6 +18,10 @@ async function tmdb(path: string): Promise<any> {
 }
 
 async function fetchTmdb(path: string): Promise<any> {
+  if (import.meta.env.DEV && !import.meta.env.VITE_TMDB_KEY) {
+    throw new Error('VITE_TMDB_KEY is missing. Add your TMDB API key to a local .env file, then restart the dev server.')
+  }
+
   const sep = path.includes('?') ? '&' : '?'
 
   let res: Response
@@ -76,6 +80,7 @@ export interface TmdbItem {
   originCountry?: string[]
   newEpisode?: boolean
   latestEpisodeDate?: string
+  nextAirAt?: number
   genres?: string[]
   runtime?: number
   cast?: string[]
@@ -196,6 +201,7 @@ function mapItem(r: any, fallbackType?: 'movie' | 'tv'): TmdbItem {
   const title = r.title || r.name || 'Untitled'
   const date = r.release_date || r.first_air_date || ''
   const latestEpisodeDate = r.last_episode_to_air?.air_date || ''
+  const nextEpisodeDate = r.next_episode_to_air?.air_date || ''
   return {
     id: r.id, title,
     logo: pickLogo(r.images),
@@ -203,12 +209,13 @@ function mapItem(r: any, fallbackType?: 'movie' | 'tv'): TmdbItem {
     backdrop: IMG(r.backdrop_path, 'original'),
     year: date ? Number(date.slice(0, 4)) : 0,
     releaseDate: date,
-    rating: r.adult ? 'R' : mediaType === 'tv' ? 'TV-14' : 'PG-13',
+    rating: '',
     meta: r.vote_average ? `★ ${r.vote_average.toFixed(1)}` : '',
     mediaType, overview: r.overview || '',
     originalLanguage: r.original_language,
     originCountry: r.origin_country || r.production_countries?.map((c: any) => c.iso_3166_1) || [],
     latestEpisodeDate,
+    nextAirAt: nextEpisodeDate ? Date.parse(`${nextEpisodeDate}T00:00:00+05:30`) : undefined,
     newEpisode: mediaType === 'tv' && isRecentAirDate(latestEpisodeDate),
     genres: mapGenres(r, mediaType),
     runtime: r.runtime || r.episode_run_time?.[0],
@@ -351,7 +358,8 @@ async function getAniListAnimeCatalog(): Promise<TmdbItem[]> {
         backdrop: item.bannerImage || IMG(tmdbMatch.backdrop_path, 'original'),
         year: item.seasonYear || Number((tmdbMatch.first_air_date || '').slice(0, 4)) || 0,
         releaseDate: tmdbMatch.first_air_date || '',
-        rating: 'TV-14',
+        nextAirAt: item.nextAiringEpisode?.airingAt ? item.nextAiringEpisode.airingAt * 1000 : undefined,
+        rating: '',
         meta: item.averageScore ? `${(item.averageScore / 10).toFixed(1)}` : '',
         mediaType: 'tv' as const,
         overview: item.description || tmdbMatch.overview || '',
@@ -415,7 +423,8 @@ async function searchAniListAnime(queryText: string): Promise<TmdbItem[]> {
         backdrop: item.bannerImage || IMG(tmdbMatch.backdrop_path, 'original'),
         year: item.seasonYear || Number((tmdbMatch.first_air_date || '').slice(0, 4)) || 0,
         releaseDate: tmdbMatch.first_air_date || '',
-        rating: 'TV-14',
+        nextAirAt: item.nextAiringEpisode?.airingAt ? item.nextAiringEpisode.airingAt * 1000 : undefined,
+        rating: '',
         meta: item.averageScore ? `${(item.averageScore / 10).toFixed(1)}` : '',
         mediaType: 'tv' as const,
         overview: item.description || tmdbMatch.overview || '',
@@ -503,9 +512,19 @@ async function loadHomeCatalog(): Promise<HomeCatalog> {
 }
 
 export async function getFullDetails(id: number, type: 'movie' | 'tv'): Promise<TmdbItem & { seasons?: any[] }> {
-  const append = 'credits,videos,similar,recommendations,images'
+  const append = type === 'movie' ? 'credits,videos,similar,recommendations,images,release_dates' : 'credits,videos,similar,recommendations,images,content_ratings'
   const r = await tmdb(`/${type}/${id}?append_to_response=${append}&include_image_language=en,null`)
   const item = mapItem({ ...r, media_type: type }, type)
+  const ratingRows = type === 'movie' ? r.release_dates?.results : r.content_ratings?.results
+  const ratingEntry = (ratingRows || []).find((entry: any) => entry.iso_3166_1 === 'IN') || (ratingRows || []).find((entry: any) => entry.iso_3166_1 === 'US')
+  const certification = type === 'movie' ? ratingEntry?.release_dates?.find((entry: any) => entry.certification)?.certification : ratingEntry?.rating
+  if (certification) item.rating = certification
+  if (type === 'movie' && !item.releaseDate) {
+    const now = new Date()
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    const upcomingDates = (r.release_dates?.results || []).flatMap((country: any) => country.release_dates || []).map((release: any) => release.release_date?.slice(0, 10)).filter((date: string | undefined) => date && date >= today).sort()
+    if (upcomingDates.length) item.releaseDate = upcomingDates[0]
+  }
   const collection = type === 'movie' && r.belongs_to_collection?.id
     ? await tmdb(`/collection/${r.belongs_to_collection.id}`)
     : null
@@ -708,13 +727,43 @@ export async function searchTmdb(query: string): Promise<TmdbItem[]> {
     .slice(0, 20)
 }
 
+export async function getGenreCatalogPage(genreId: number, type: 'movie' | 'tv', page: number): Promise<TmdbItem[]> {
+  const result = await tmdb(`/discover/${type}?with_genres=${genreId}&sort_by=popularity.desc&page=${page}`)
+  return (result.results || []).filter((item: any) => item.poster_path).map((item: any) => mapItem(item, type))
+}
+
 export async function getGenreCatalog(genreId: number, type: 'movie' | 'tv', pages = 3): Promise<TmdbItem[]> {
-  const results = await Promise.all(
-    Array.from({ length: pages }, (_, i) =>
-      tmdb(`/discover/${type}?with_genres=${genreId}&sort_by=popularity.desc&page=${i + 1}`)
+  const results = await Promise.all(Array.from({ length: pages }, (_, i) => getGenreCatalogPage(genreId, type, i + 1)))
+  return results.flat()
+}
+
+async function getCalendarPages(path: string, type: 'movie' | 'tv'): Promise<TmdbItem[]> {
+  const first = await tmdb(`${path}&page=1`)
+  const totalPages = Math.min(500, Math.max(1, Number(first.total_pages) || 1))
+  const results = [...(first.results || [])]
+  for (let page = 2; page <= totalPages; page += 6) {
+    const batch = Array.from({ length: Math.min(6, totalPages - page + 1) }, (_, index) =>
+      tmdb(`${path}&page=${page + index}`)
     )
-  )
-  return results.flatMap(r => r.results.filter((x: any) => x.poster_path).map((x: any) => mapItem(x, type)))
+    const next = await Promise.all(batch)
+    results.push(...next.flatMap(result => result.results || []))
+  }
+  return results.filter((item: any) => item.poster_path).map((item: any) => mapItem(item, type))
+}
+
+/** Load the full set of titles TMDB has dates for in this month, across all regions. */
+export async function getReleaseCalendar(start: string, end: string): Promise<TmdbItem[]> {
+  const [movies, shows, anime] = await Promise.all([
+    getCalendarPages(`/discover/movie?include_adult=false&primary_release_date.gte=${start}&primary_release_date.lte=${end}&sort_by=primary_release_date.asc`, 'movie'),
+    getCalendarPages(`/discover/tv?first_air_date.gte=${start}&first_air_date.lte=${end}&sort_by=first_air_date.asc`, 'tv'),
+    getCalendarPages(`/discover/tv?with_original_language=ja&with_genres=16&first_air_date.gte=${start}&first_air_date.lte=${end}&sort_by=first_air_date.asc`, 'tv'),
+  ])
+  const unique = new Map<string, TmdbItem>()
+  for (const item of [...movies, ...shows, ...anime]) {
+    if (!item.releaseDate || item.releaseDate < start || item.releaseDate > end) continue
+    unique.set(`${item.mediaType}-${item.id}`, item)
+  }
+  return [...unique.values()].sort((a, b) => (a.releaseDate || '').localeCompare(b.releaseDate || '') || a.title.localeCompare(b.title))
 }
 
 export async function getCountryCatalog(countryCode: string, type: 'movie' | 'tv', pages = 2, languageCode?: string, genreId?: number): Promise<TmdbItem[]> {

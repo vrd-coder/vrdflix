@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CalendarDays, Film, MapPin, UserRound } from 'lucide-react'
+import PosterImage from '../components/PosterImage'
 import Footer from '../components/Footer'
 import InfoModal from '../components/InfoModal'
 import Navbar from '../components/Navbar'
@@ -118,7 +119,7 @@ export default function PersonPage() {
                     >
                       <div className="person-film-poster">
                         {credit.poster
-                          ? <img src={credit.poster} alt={credit.title} loading="lazy" />
+                          ? <PosterImage src={credit.poster} alt={credit.title} loading="lazy" />
                           : <Film size={30} />}
                       </div>
                       <h3>{credit.title}</h3>

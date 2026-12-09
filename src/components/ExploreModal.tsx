@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
-import { getGenreCatalog } from '../lib/tmdb'
+import { getGenreCatalogPage } from '../lib/tmdb'
 import type { TmdbItem } from '../lib/tmdb'
+import PosterImage from './PosterImage'
 
 interface Props {
   title: string
@@ -14,15 +15,32 @@ interface Props {
 export default function ExploreModal({ title, genreId, type, onClose, onSelect }: Props) {
   const [items, setItems] = useState<TmdbItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(true)
 
   useEffect(() => {
     document.body.style.overflow = 'hidden'
-    getGenreCatalog(genreId, type).then(d => { setItems(d); setLoading(false) })
+    setItems([]); setPage(1); setHasMore(true); setLoading(true)
+    getGenreCatalogPage(genreId, type, 1).then(d => { setItems(d); setLoading(false); if (!d.length) setHasMore(false) })
     return () => { document.body.style.overflow = '' }
   }, [genreId, type])
 
+  const loadMore = async () => {
+    if (loading || loadingMore || !hasMore) return
+    setLoadingMore(true)
+    try {
+      const nextPage = page + 1
+      const more = await getGenreCatalogPage(genreId, type, nextPage)
+      const known = new Set(items.map(item => item.id))
+      const fresh = more.filter(item => !known.has(item.id))
+      setItems(current => [...current, ...fresh]); setPage(nextPage)
+      if (!fresh.length || nextPage >= 500) setHasMore(false)
+    } finally { setLoadingMore(false) }
+  }
+
   return (
-    <div onClick={e => { if (e.target === e.currentTarget) onClose() }}
+    <div onClick={e => { if (e.target === e.currentTarget) onClose() }} onScroll={e => { const el = e.currentTarget; if (el.scrollHeight - el.scrollTop - el.clientHeight < 500) void loadMore() }}
       style={{ position: 'fixed', inset: 0, zIndex: 250, background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', overflowY: 'auto', padding: '2rem 1rem' }}>
       <div className="fade-up" style={{ width: '100%', maxWidth: 1100, background: '#181818', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', boxShadow: '0 32px 100px rgba(0,0,0,0.9)' }}>
         {/* Header */}
@@ -46,7 +64,7 @@ export default function ExploreModal({ title, genreId, type, onClose, onSelect }
                   style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', cursor: 'pointer', background: 'var(--bg3)', transition: 'transform 0.2s, box-shadow 0.2s' }}
                   onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'scale(1.04)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 8px 32px rgba(0,0,0,0.6)' }}
                   onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; (e.currentTarget as HTMLElement).style.boxShadow = 'none' }}>
-                  <img src={item.poster} alt={item.title} loading="lazy"
+                  <PosterImage src={item.poster} alt={item.title} loading="lazy"
                     style={{ width: '100%', aspectRatio: '2/3', objectFit: 'cover', display: 'block' }} />
                   <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(10,10,15,0.9) 0%, transparent 50%)', opacity: 0, transition: 'opacity 0.2s' }}
                     onMouseEnter={e => { (e.currentTarget as HTMLElement).style.opacity = '1' }}
@@ -58,6 +76,7 @@ export default function ExploreModal({ title, genreId, type, onClose, onSelect }
                   </div>
                 </div>
               ))}
+              {loadingMore && <div className="shimmer" style={{ aspectRatio: '2/3', borderRadius: 8 }} />}
             </div>
           )}
         </div>

@@ -21,6 +21,7 @@ export interface AnimeDetailsInfo {
   overview?: string
   year?: number
   meta?: string
+  nextAiringAt?: number
   castPeople?: {
     id: number
     name: string
@@ -447,6 +448,7 @@ export async function getAnimeDetails(title: string): Promise<AnimeDetailsInfo |
     overview: media.description || '',
     year: media.seasonYear || 0,
     meta: media.averageScore ? `${(media.averageScore / 10).toFixed(1)}` : '',
+    nextAiringAt: media.nextAiringEpisode?.airingAt,
     castPeople: (media.characters?.edges || [])
       .map((edge: any) => ({
         id: edge.node?.id,

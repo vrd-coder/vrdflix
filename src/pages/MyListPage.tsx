@@ -6,6 +6,7 @@ import InfoModal from '../components/InfoModal'
 import AuthModal from '../components/AuthModal'
 import { getUser, getWatchlist, toggleWatchlist } from '../lib/storage'
 import type { TmdbItem } from '../lib/tmdb'
+import PosterImage from '../components/PosterImage'
 import { useInfoModalRoute } from '../hooks/useInfoModalRoute'
 
 export default function MyListPage() {
@@ -105,7 +106,7 @@ export default function MyListPage() {
                   onMouseLeave={() => setHovered(null)}
                   onClick={() => openInfo(item)}
                   style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', cursor: 'pointer', background: 'var(--bg3)', transform: isHov ? 'scale(1.04)' : 'scale(1)', transition: 'transform 0.2s', boxShadow: isHov ? '0 8px 32px rgba(0,0,0,0.6)' : 'none' }}>
-                  <img src={item.poster} alt={item.title} style={{ width: '100%', aspectRatio: '2/3', objectFit: 'cover', display: 'block' }} />
+                  <PosterImage src={item.poster} alt={item.title} style={{ width: '100%', aspectRatio: '2/3', objectFit: 'cover', display: 'block' }} />
 
                   {/* Type badge */}
                   <div style={{ position: 'absolute', top: 8, left: 8, background: item.mediaType === 'tv' ? 'rgba(229,9,20,0.85)' : 'rgba(30,30,50,0.85)', backdropFilter: 'blur(4px)', padding: '2px 6px', borderRadius: 4, fontSize: '0.6rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>

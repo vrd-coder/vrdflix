@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Search, X, Bell, ChevronDown, LogOut, User, Bookmark, Settings, Menu, Clock, ArrowUpRight, Star } from 'lucide-react'
+import { Search, X, Bell, ChevronDown, LogOut, User, Bookmark, Settings, Menu, Clock, ArrowUpRight, Star, CalendarDays } from 'lucide-react'
 import { searchTmdb, type TmdbItem } from '../lib/tmdb'
 import { getUser, clearUser, getNotifications, markAllRead, getUnreadCount } from '../lib/storage'
 import MobileMenu from './MobileMenu'
+import PosterImage from './PosterImage'
 import AuthModal from './AuthModal'
 import InfoModal from './InfoModal'
 import type { User as UserType, Notification } from '../lib/storage'
@@ -283,6 +284,8 @@ const removeHistory = (term: string) => {
               <Search size={19} />
             </button>
 
+            <Link to="/release-calendar" aria-label="Release calendar" title="Release calendar" style={{ color: '#e8c96a', display: 'flex', padding: 4 }}><CalendarDays size={18} /></Link>
+
             {/* Notifications */}
             <div style={{ position: 'relative' }}>
               <button onClick={openNotifs}
@@ -309,7 +312,7 @@ const removeHistory = (term: string) => {
                       </div>
                     ) : notifications.map(n => (
                       <div key={n.id} style={{ padding: '0.875rem 1rem', borderBottom: '1px solid var(--border)', display: 'flex', gap: '0.75rem', alignItems: 'flex-start', background: n.read ? 'none' : 'rgba(229,9,20,0.05)' }}>
-                        {n.poster && <img src={n.poster} style={{ width: 40, height: 56, objectFit: 'cover', borderRadius: 4, flexShrink: 0 }} />}
+                        {n.poster && <PosterImage src={n.poster} alt="" style={{ width: 40, height: 56, objectFit: 'cover', borderRadius: 4, flexShrink: 0 }} />}
                         <div style={{ flex: 1 }}>
                           <div style={{ fontWeight: 600, fontSize: '0.82rem', marginBottom: 2 }}>{n.title}</div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--fg2)', lineHeight: 1.4 }}>{n.message}</div>
@@ -458,7 +461,7 @@ const removeHistory = (term: string) => {
                   return (
                     <button key={`${item.mediaType}-${item.id}`} onClick={() => handleResult(item)} className="search-result-row">
                       <span className="search-result-poster">
-                        <img src={item.poster} alt={item.title} />
+                        <PosterImage src={item.poster} alt={item.title} />
                       </span>
                       <div className="search-result-copy">
                         <div className="search-result-title">{item.title}</div>

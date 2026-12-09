@@ -86,7 +86,7 @@ export default function PrivacyPolicyPage() {
           </div>
           <p>
             For questions or requests about your account data, contact the VRDFLIX project through{' '}
-            <a href="https://www.instagram.com/pinkmanonmars/" target="_blank" rel="noreferrer">@pinkmanonmars</a>.
+            <a href="https://www.instagram.com/pinkmanhatesnarcs" target="_blank" rel="noreferrer">@pinkmanhatesnarcs</a>.
             Please do not send passwords or sign-in codes.
           </p>
         </section>
