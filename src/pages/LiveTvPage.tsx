@@ -8,7 +8,7 @@ import '../live-tv.css'
 const LIVE_TV_API = 'https://livetgtv.lovable.app/api/public'
 const PAGE_SIZE = 60
 
-type Catalog = 'v1' | 'v2'
+type Catalog = 'v1' | 'v2' | 'kick'
 type LiveChannel = {
   id: string
   name: string
@@ -16,6 +16,13 @@ type LiveChannel = {
   logo?: string
   catalog: Catalog
 }
+
+const FEATURED_CHANNELS: LiveChannel[] = [{
+  id: 'mufijulgaming',
+  name: 'Bigg Boss 20 Live · Watch Party',
+  category: 'Kick Watch Party',
+  catalog: 'kick',
+}]
 
 type ChannelListResponse = { channels?: Array<Record<string, unknown>> }
 
@@ -86,6 +93,7 @@ function LiveTvPlayer({ channel, onFallbackChange }: { channel: LiveChannel; onF
     setLoading(true); setError(''); setQualities([]); setQuality('auto'); setProviderFallback(false); onFallbackChange(false)
 
     const start = async () => {
+      if (channel.catalog === 'kick') return
       const endpoint = channel.catalog === 'v2' ? `v2/channels/${encodeURIComponent(channel.id)}` : `channels/${encodeURIComponent(channel.id)}`
       const response = await fetch(`${LIVE_TV_API}/${endpoint}`, { cache: 'no-store' })
       if (!response.ok) throw new Error(`Channel source returned ${response.status}. Try reloading in a moment.`)
@@ -192,6 +200,16 @@ function LiveTvPlayer({ channel, onFallbackChange }: { channel: LiveChannel; onF
   const toggleFullscreen = () => { const wrap = videoRef.current?.parentElement; if (!wrap) return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else wrap.requestFullscreen?.().catch(() => {}) }
   const percent = videoRef.current?.seekable.length ? Math.max(0, Math.min(100, ((currentTime - videoRef.current.seekable.start(videoRef.current.seekable.length - 1)) / Math.max(1, videoRef.current.seekable.end(videoRef.current.seekable.length - 1) - videoRef.current.seekable.start(videoRef.current.seekable.length - 1))) * 100)) : duration ? currentTime / duration * 100 : 0
 
+  if (channel.catalog === 'kick') return <div className="live-tv-player-wrap live-tv-provider-fallback">
+    <iframe
+      src={`https://player.kick.com/${encodeURIComponent(channel.id)}?autoplay=true&muted=false`}
+      title={`${channel.name} Kick player`}
+      allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+      allowFullScreen
+      referrerPolicy="strict-origin-when-cross-origin"
+    />
+  </div>
+
   if (providerFallback) return <div className="live-tv-player-wrap live-tv-provider-fallback">
     <iframe
       src={`https://livetgtv.lovable.app/${channel.catalog === 'v2' ? 'v2/embed' : 'embed'}/${encodeURIComponent(channel.id)}?colour=E50914`}
@@ -241,7 +259,7 @@ export default function LiveTvPage() {
       fetchCatalog('v2/channels', 'v2', controller.signal),
     ]).then(results => {
       if (!active) return
-      const loaded = results.flatMap(result => result.status === 'fulfilled' ? result.value : [])
+      const loaded = [...FEATURED_CHANNELS, ...results.flatMap(result => result.status === 'fulfilled' ? result.value : [])]
       const failures = results.filter(result => result.status === 'rejected')
       if (loaded.length === 0) {
         const reason = failures[0]?.status === 'rejected' && failures[0].reason instanceof Error ? failures[0].reason.message : ''
@@ -258,7 +276,7 @@ export default function LiveTvPage() {
   }, [reloadKey])
 
   const categories = useMemo(() => {
-    const values = Array.from(new Set(channels.filter(channel => channel.catalog === 'v1').map(channel => channel.category))).sort((a, b) => a.localeCompare(b))
+    const values = Array.from(new Set(channels.filter(channel => channel.catalog !== 'v2').map(channel => channel.category))).sort((a, b) => a.localeCompare(b))
     return ['All', ...values, ...(channels.some(channel => channel.catalog === 'v2') ? ['24/7'] : [])]
   }, [channels])
 
@@ -271,7 +289,8 @@ export default function LiveTvPage() {
     })
   }, [activeCategory, channels, query])
 
-  const selectedChannel = channels.find(channel => channel.id === id && channel.catalog === (catalog === 'v2' ? 'v2' : 'v1'))
+  const selectedCatalog = catalog === 'kick' ? 'kick' : catalog === 'v2' ? 'v2' : 'v1'
+  const selectedChannel = channels.find(channel => channel.id === id && channel.catalog === selectedCatalog)
   const isChannelRoute = Boolean(catalog && id)
 
   useEffect(() => { setVisibleCount(PAGE_SIZE) }, [activeCategory, query])
@@ -292,9 +311,9 @@ export default function LiveTvPage() {
             ) : selectedChannel ? (
               <>
                 <header className="live-tv-watch-heading">
-                  <div className="live-tv-watch-kicker"><Radio size={15} /> LIVE TV <span>LIVE</span></div>
+                  <div className="live-tv-watch-kicker"><Radio size={15} /> LIVE TV <span>{selectedChannel.catalog === 'kick' ? 'KICK' : 'LIVE'}</span></div>
                   <h1>{selectedChannel.name}</h1>
-                  <p>{selectedChannel.category} · {selectedChannel.catalog === 'v2' ? '24/7 channel' : 'Live channel'}</p>
+                  <p>{selectedChannel.category} · {selectedChannel.catalog === 'kick' ? 'Kick stream' : selectedChannel.catalog === 'v2' ? '24/7 channel' : 'Live channel'}</p>
                 </header>
                 <LiveTvPlayer key={`${selectedChannel.catalog}:${selectedChannel.id}`} channel={selectedChannel} onFallbackChange={setProviderFallback} />
                 <div className={`live-tv-player-actions ${providerFallback ? 'has-fallback-tip' : ''}`}>
@@ -346,7 +365,7 @@ export default function LiveTvPage() {
                     <button className="live-tv-card" key={`${channel.catalog}:${channel.id}`} type="button" onClick={() => openChannel(channel)}>
                       <div className="live-tv-card-art">
                         {channel.logo ? <img src={channel.logo} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none' }} /> : <Tv size={36} />}
-                        <span>LIVE</span>
+                        <span>{channel.catalog === 'kick' ? 'KICK' : 'LIVE'}</span>
                       </div>
                       <div className="live-tv-card-copy">
                         <strong>{channel.name}</strong>
