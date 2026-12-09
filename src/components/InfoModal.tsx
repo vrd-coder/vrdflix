@@ -32,6 +32,8 @@ export default function InfoModal({ id, type, onClose }: Props) {
   const [item, setItem] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [inList, setInList] = useState(false)
+  const [listBusy, setListBusy] = useState(false)
+  const [listMessage, setListMessage] = useState('')
   const [muted, setMuted] = useState(true)
   const [selectedSeason, setSelectedSeason] = useState(1)
   const [episodes, setEpisodes] = useState<TmdbEpisode[]>([])
@@ -46,6 +48,13 @@ export default function InfoModal({ id, type, onClose }: Props) {
   const episodesRef = useRef<HTMLDivElement>(null)
   const similarRef = useRef<HTMLDivElement>(null)
   const trailerFrameRef = useRef<HTMLIFrameElement>(null)
+  const listToastTimer = useRef<number | null>(null)
+
+  const announceListChange = (message: string) => {
+    setListMessage(message)
+    if (listToastTimer.current !== null) window.clearTimeout(listToastTimer.current)
+    listToastTimer.current = window.setTimeout(() => setListMessage(''), 2600)
+  }
 
   useEffect(() => {
     setLoading(true)
@@ -160,7 +169,10 @@ export default function InfoModal({ id, type, onClose }: Props) {
 
   useEffect(() => {
     document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = '' }
+    return () => {
+      document.body.style.overflow = ''
+      if (listToastTimer.current !== null) window.clearTimeout(listToastTimer.current)
+    }
   }, [])
 
   const filteredEpisodes = useMemo(() => {
@@ -200,19 +212,21 @@ export default function InfoModal({ id, type, onClose }: Props) {
     )
   }
 
-const handleToggleList =
-  async () => {
-    if (!item) return
-
+  const handleToggleList = async () => {
+    if (!item || listBusy) return
+    const adding = !inList
+    setInList(adding)
+    setListBusy(true)
+    announceListChange(adding ? 'Added to your watchlist' : 'Removed from your watchlist')
     try {
-      const added =
-        await toggleWatchlist(
-          item
-        )
-
+      const added = await toggleWatchlist(item)
       setInList(added)
+      if (added !== adding) announceListChange(added ? 'Added to your watchlist' : 'Removed from your watchlist')
     } catch (err) {
-      console.error(err)
+      console.error('Could not sync the watchlist:', err)
+      announceListChange(adding ? 'Added on this device, but account sync failed' : 'Removed on this device, but account sync failed')
+    } finally {
+      setListBusy(false)
     }
   }
 
@@ -390,6 +404,8 @@ const handleToggleList =
                     onClick={handleToggleList}
                     className="info-round-btn"
                     aria-label={inList ? 'Remove from list' : 'Add to list'}
+                    aria-busy={listBusy}
+                    disabled={listBusy}
                   >
                     {inList ? <Check size={18} color="#4ade80" /> : <Plus size={20} />}
                   </button>
@@ -424,6 +440,8 @@ const handleToggleList =
                     </button>
                   )}
                 </div>
+
+                {listMessage && <div className="info-list-toast" role="status" aria-live="polite"><Check size={16} /> {listMessage}</div>}
 
                 <div className="info-side-meta">
                   {item.cast?.length > 0 && <p><span>Cast: </span>{item.cast.slice(0, 4).join(', ')}</p>}
