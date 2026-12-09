@@ -127,6 +127,7 @@ export interface HomeCatalog {
   trending: TmdbItem[]
   popularMovies: TmdbItem[]
   popularTv: TmdbItem[]
+  indianTv: TmdbItem[]
   topRated: TmdbItem[]
   anime: TmdbItem[]
   action: TmdbItem[]
@@ -457,7 +458,7 @@ export async function getHomeCatalog(): Promise<HomeCatalog> {
 
 async function loadHomeCatalog(): Promise<HomeCatalog> {
   const [trending, popularMovies, popularTv, topRated, aniListAnime,
-    action, comedy, drama, horror, scifi, topTv, topRatedTv] = await Promise.all([
+    action, comedy, drama, horror, scifi, topTv, topRatedTv, indianTv] = await Promise.all([
     tmdb('/trending/all/week'),
     tmdb('/movie/popular'),
     tmdb('/tv/popular'),
@@ -470,6 +471,7 @@ async function loadHomeCatalog(): Promise<HomeCatalog> {
     tmdb('/discover/movie?with_genres=878&sort_by=popularity.desc'),
     tmdb('/tv/top_rated'),
     tmdb('/discover/tv?with_genres=18&sort_by=vote_average.desc&vote_count.gte=200'),
+    tmdb('/discover/tv?with_origin_country=IN&sort_by=popularity.desc&vote_count.gte=10'),
   ])
   const f = (arr: any[], type?: 'movie' | 'tv') =>
     arr.filter((r: any) => r.poster_path).map((r: any) => mapItem(r, type))
@@ -485,6 +487,7 @@ async function loadHomeCatalog(): Promise<HomeCatalog> {
   const scifiItems = f(scifi.results, 'movie')
   const topTvItems = f(topTv.results, 'tv')
   const topRatedTvItems = f(topRatedTv.results, 'tv')
+  const indianTvItems = f(indianTv.results, 'tv')
   const heroTrending = await Promise.all(
     trendingItems.slice(0, 5).map(async item => {
       try {
@@ -509,6 +512,7 @@ async function loadHomeCatalog(): Promise<HomeCatalog> {
     scifi: scifiItems,
     topTv: topTvItems,
     topRatedTv: topRatedTvItems,
+    indianTv: indianTvItems,
   }
 }
 
