@@ -260,7 +260,7 @@ export default function Footer() {
             </span>
 
             <a
-              href="https://www.instagram.com/pinkmanhatesnarcs"
+              href="https://www.instagram.com/wym.vrd"
               target="_blank"
               rel="noreferrer"
               style={{
@@ -282,7 +282,7 @@ export default function Footer() {
                   'none'
               }}
             >
-              @pinkmanhatesnarcs
+              @wym.vrd
             </a>
           </div>
         </div>
